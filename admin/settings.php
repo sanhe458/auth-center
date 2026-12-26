@@ -76,6 +76,15 @@ $groups = [
             'imgbb_key' => ['图床 IMGBB Key', '用户头像图床上传', false],
         ],
     ],
+    'sms' => [
+        'title' => '短信验证码',
+        'desc'  => '短信宝 smsbao.com，用于手机号绑定与验证码登录',
+        'icon'  => 'send--outlined',
+        'keys'  => [
+            'smsbao_user' => ['短信宝用户名', '短信宝后台的登录用户名', false],
+            'smsbao_key'  => ['短信宝密钥', '短信宝后台的密码/接口密钥', true],
+        ],
+    ],
     'billing' => [
         'title' => '余额与支付',
         'desc'  => '易支付收款与钱包充值',

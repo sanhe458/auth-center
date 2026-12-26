@@ -58,6 +58,12 @@ function featureDefs(): array
             'icon'     => 'report--outlined',
             'requires' => [],
         ],
+        'sms' => [
+            'label'    => '短信验证码',
+            'desc'     => '手机号绑定与短信验证码登录；需要先在系统设置填写短信宝用户名和密钥。',
+            'icon'     => 'send--outlined',
+            'requires' => [],
+        ],
     ];
 }
 
@@ -210,6 +216,10 @@ function featureApiGuard(string $controller, string $action): void
                 && !featureEnabled('billing')) {
                 fail(40000, '未知图床操作', 404);
             }
+            return;
+
+        case 'sms':
+            if (!featureEnabled('sms')) $missingController();
             return;
     }
 }

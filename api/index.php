@@ -27,6 +27,7 @@ require_once __DIR__ . '/controllers/pay.php';
 require_once __DIR__ . '/controllers/app_balance.php';
 require_once __DIR__ . '/controllers/image.php';
 require_once __DIR__ . '/controllers/captcha.php';
+require_once __DIR__ . '/controllers/sms.php';
 
 // CORS：仅允许白名单域名（反射任意 Origin + credentials 是漏洞）
 // 默认取 APP_BASE（config.php），可用后台配置 cors_origins（逗号分隔）追加额外域名
@@ -238,6 +239,15 @@ try {
                 case 'img':   captchaImg();  break;
                 case 'check': captchaCheck(); break;
                 default: fail(40000, '未知验证码操作', 404);
+            }
+            break;
+
+        case 'sms':
+            switch ($action) {
+                case 'send':  smsSend();  break;
+                case 'login': smsLogin(); break;
+                case 'bind':  smsBind();  break;
+                default: fail(40000, '未知短信操作', 404);
             }
             break;
 

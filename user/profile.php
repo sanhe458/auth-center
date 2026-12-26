@@ -9,6 +9,10 @@ require_once __DIR__ . '/../api/lib/page.php';
 $user = requireLoginPage();
 $db = db();
 $imageHostOn = featureEnabled('image_host');
+$smsOn = featureEnabled('sms')
+    && trim((string)cfg('smsbao_user', '')) !== ''
+    && trim((string)cfg('smsbao_key', '')) !== '';
+$phoneBound = trim((string)($user['phone'] ?? ''));
 
 $msg = '';
 $err = '';
@@ -70,6 +74,31 @@ pageSidebar('profile');
         <mdui-text-field label="注册时间" value="<?= htmlspecialchars($user['created_at']) ?>" readonly full-width></mdui-text-field>
       </div>
     </mdui-card>
+
+    <?php if ($smsOn): ?>
+    <!-- 手机号绑定 -->
+    <mdui-card class="form-card" variant="elevated">
+      <div class="sec-title" style="margin:0 0 16px;">手机号</div>
+      <?php if ($phoneBound): ?>
+      <div style="font-size:14px; line-height:1.8;">已绑定：<b><?= htmlspecialchars($phoneBound) ?></b></div>
+      <div style="font-size:12px; opacity:.6; margin-top:6px;">登录页可使用手机号 + 短信验证码登录。</div>
+      <?php else: ?>
+      <div style="font-size:13px; opacity:.65; line-height:1.7; margin-bottom:12px;">绑定手机号后可以使用短信验证码登录。</div>
+      <div class="form-field">
+        <mdui-text-field id="bindPhone" label="手机号" placeholder="请输入手机号" icon="smartphone--outlined" type="tel" inputmode="numeric" maxlength="11" clearable full-width></mdui-text-field>
+      </div>
+      <div class="form-field">
+        <div style="display:flex; gap:10px; align-items:flex-start;">
+          <mdui-text-field id="bindCode" label="验证码" placeholder="6 位验证码" icon="pin--outlined" inputmode="numeric" maxlength="6" clearable style="flex:1;"></mdui-text-field>
+          <mdui-button id="btnBindSend" variant="tonal" type="button" onclick="sendBindCode()">获取验证码</mdui-button>
+        </div>
+      </div>
+      <div class="actions">
+        <mdui-button variant="filled" icon="link--outlined" type="button" id="btnBindPhone" onclick="bindPhone()">绑定手机号</mdui-button>
+      </div>
+      <?php endif; ?>
+    </mdui-card>
+    <?php endif; ?>
 
     <?php if ($imageHostOn): ?>
     <!-- 头像设置 -->
@@ -262,6 +291,83 @@ function removeAvatar() {
   fetch('/api/user/avatar', { method: 'DELETE', credentials: 'same-origin' })
     .then(async r => ({ ok: r.ok, d: await r.json() }))
     .then(({ ok, d }) => { if (ok) location.reload(); else toast.error(d.error || d.message || '未知错误'); });
+}
+</script>
+<?php endif; ?>
+<?php if ($smsOn && !$phoneBound): ?>
+<script>
+let bindSmsTimer = null;
+function startBindSmsCooldown(seconds) {
+  const btn = document.getElementById('btnBindSend');
+  if (!btn) return;
+  let n = seconds;
+  btn.disabled = true;
+  btn.textContent = n + 's';
+  if (bindSmsTimer) clearInterval(bindSmsTimer);
+  bindSmsTimer = setInterval(function () {
+    n--;
+    if (n <= 0) {
+      clearInterval(bindSmsTimer);
+      bindSmsTimer = null;
+      btn.disabled = false;
+      btn.textContent = '获取验证码';
+    } else {
+      btn.textContent = n + 's';
+    }
+  }, 1000);
+}
+
+async function sendBindCode() {
+  const phone = (document.getElementById('bindPhone')?.value || '').replace(/\D+/g, '');
+  if (!/^1[3-9]\d{9}$/.test(phone)) { toast.warning('请输入正确的手机号'); return; }
+  const btn = document.getElementById('btnBindSend');
+  if (btn && btn.disabled) return;
+  if (btn) { btn.disabled = true; btn.textContent = '发送中…'; }
+  try {
+    const r = await fetch('/api/sms/send', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({mobile: phone, scene: 'bind'})
+    });
+    const d = await r.json();
+    if (r.ok && d.sent) {
+      toast.success('验证码已发送', '5 分钟内有效');
+      startBindSmsCooldown(d.cooldown || 60);
+    } else {
+      toast.error('发送失败', d.error || d.message || '未知错误');
+      if (btn) { btn.disabled = false; btn.textContent = '获取验证码'; }
+    }
+  } catch (e) {
+    toast.error('网络错误', e.message);
+    if (btn) { btn.disabled = false; btn.textContent = '获取验证码'; }
+  }
+}
+
+async function bindPhone() {
+  const phone = (document.getElementById('bindPhone')?.value || '').replace(/\D+/g, '');
+  const code = (document.getElementById('bindCode')?.value || '').trim();
+  if (!/^1[3-9]\d{9}$/.test(phone)) { toast.warning('请输入正确的手机号'); return; }
+  if (!/^\d{6}$/.test(code)) { toast.warning('请输入 6 位验证码'); return; }
+  const btn = document.getElementById('btnBindPhone');
+  if (btn) btn.disabled = true;
+  try {
+    const r = await fetch('/api/sms/bind', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({mobile: phone, code: code})
+    });
+    const d = await r.json();
+    if (r.ok && d.success) {
+      toast.success('绑定成功', '现在可以使用短信验证码登录');
+      setTimeout(() => location.reload(), 800);
+    } else {
+      toast.error('绑定失败', d.error || d.message || '未知错误');
+      if (btn) btn.disabled = false;
+    }
+  } catch (e) {
+    toast.error('网络错误', e.message);
+    if (btn) btn.disabled = false;
+  }
 }
 </script>
 <?php endif; ?>
