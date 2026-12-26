@@ -81,7 +81,8 @@ pageSidebar('profile');
       <div class="sec-title" style="margin:0 0 16px;">手机号</div>
       <?php if ($phoneBound): ?>
       <div style="font-size:14px; line-height:1.8;">已绑定：<b><?= htmlspecialchars($phoneBound) ?></b></div>
-      <div style="font-size:12px; opacity:.6; margin-top:6px;">登录页可使用手机号 + 短信验证码登录。</div>
+      <div style="font-size:12px; opacity:.6; margin-top:6px; margin-bottom:12px;">登录页可使用手机号 + 短信验证码登录。</div>
+      <mdui-button variant="text" color="error" icon="link_off--outlined" type="button" id="btnUnbindPhone" onclick="unbindPhone()">解绑手机号</mdui-button>
       <?php else: ?>
       <div style="font-size:13px; opacity:.65; line-height:1.7; margin-bottom:12px;">绑定手机号后可以使用短信验证码登录。</div>
       <div class="form-field">
@@ -294,9 +295,33 @@ function removeAvatar() {
 }
 </script>
 <?php endif; ?>
-<?php if ($smsOn && !$phoneBound): ?>
+<?php if ($smsOn): ?>
 <script>
 let bindSmsTimer = null;
+async function unbindPhone() {
+  if (!confirm('确定解绑手机号吗？解绑后将不能使用短信验证码登录。')) return;
+  const btn = document.getElementById('btnUnbindPhone');
+  if (btn) btn.disabled = true;
+  try {
+    const r = await fetch('/api/sms/unbind', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: '{}'
+    });
+    const d = await r.json();
+    if (r.ok && d.success) {
+      toast.success('已解绑手机号', '即将刷新页面');
+      setTimeout(() => location.reload(), 700);
+    } else {
+      toast.error('解绑失败', d.error || d.message || '未知错误');
+      if (btn) btn.disabled = false;
+    }
+  } catch (e) {
+    toast.error('网络错误', e.message);
+    if (btn) btn.disabled = false;
+  }
+}
+
 function startBindSmsCooldown(seconds) {
   const btn = document.getElementById('btnBindSend');
   if (!btn) return;

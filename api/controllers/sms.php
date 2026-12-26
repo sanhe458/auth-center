@@ -87,3 +87,14 @@ function smsBind(): void
     }
     ok(['success' => true, 'phone' => $mobile]);
 }
+
+/** POST /api/sms/unbind */
+function smsUnbind(): void
+{
+    if (session_status() !== PHP_SESSION_ACTIVE) session_start();
+    $userId = (int)($_SESSION['user_id'] ?? 0);
+    if ($userId <= 0) fail(41007, '未登录', 401);
+    db()->prepare('UPDATE users SET phone = NULL, phone_verified_at = NULL WHERE id = ?')
+        ->execute([$userId]);
+    ok(['success' => true]);
+}

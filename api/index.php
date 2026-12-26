@@ -247,6 +247,7 @@ try {
                 case 'send':  smsSend();  break;
                 case 'login': smsLogin(); break;
                 case 'bind':  smsBind();  break;
+                case 'unbind': smsUnbind(); break;
                 default: fail(40000, '未知短信操作', 404);
             }
             break;
