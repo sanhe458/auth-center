@@ -28,19 +28,44 @@ if (($_POST['action'] ?? '') === 'test_email') {
 $groups = [
     'third_party' => [
         'title' => '第三方登录',
-        'desc'  => 'GitHub / Gitee / Microsoft / 彩虹聚合',
+        'desc'  => 'GitHub / Gitee / Microsoft / 彩虹聚合，按渠道展开',
         'icon'  => 'link--outlined',
-        'keys'  => [
-            'github_client_id'        => ['GitHub Client ID', 'GitHub OAuth 应用', false],
-            'github_client_secret'    => ['GitHub Client Secret', 'GitHub OAuth 密钥', true],
-            'gitee_client_id'         => ['Gitee Client ID', 'Gitee OAuth 应用', false],
-            'gitee_client_secret'     => ['Gitee Client Secret', 'Gitee OAuth 密钥', true],
-            'microsoft_client_id'     => ['Microsoft 应用程序(客户端) ID', 'Microsoft Entra 应用注册中的 Application (client) ID', false],
-            'microsoft_client_secret' => ['Microsoft 客户端密码', '填「证书和密码」里客户端密码的“值(Value)”，不是 36 位“机密 ID”', true],
-            'microsoft_tenant'        => ['Microsoft Tenant', 'common / organizations / consumers 或目录(租户) ID，默认 common', false],
-            'rainbow_appid'           => ['彩虹 AppID', '彩虹聚合登录', false],
-            'rainbow_appkey'          => ['彩虹 AppKey', '彩虹聚合登录密钥', true],
-            'rainbow_api'             => ['彩虹接口地址', '彩虹聚合登录 API，如 https://login.9o3.cn/connect.php', false],
+        'keys'  => [],
+        'subgroups' => [
+            'github' => [
+                'title' => 'GitHub',
+                'desc'  => 'GitHub OAuth 应用',
+                'keys'  => [
+                    'github_client_id'     => ['GitHub Client ID', 'GitHub OAuth 应用', false],
+                    'github_client_secret' => ['GitHub Client Secret', 'GitHub OAuth 密钥', true],
+                ],
+            ],
+            'gitee' => [
+                'title' => 'Gitee',
+                'desc'  => 'Gitee OAuth 应用',
+                'keys'  => [
+                    'gitee_client_id'     => ['Gitee Client ID', 'Gitee OAuth 应用', false],
+                    'gitee_client_secret' => ['Gitee Client Secret', 'Gitee OAuth 密钥', true],
+                ],
+            ],
+            'microsoft' => [
+                'title' => 'Microsoft',
+                'desc'  => 'Microsoft Entra 应用注册',
+                'keys'  => [
+                    'microsoft_client_id'     => ['Microsoft 应用程序(客户端) ID', 'Microsoft Entra 应用注册中的 Application (client) ID', false],
+                    'microsoft_client_secret' => ['Microsoft 客户端密码', '填「证书和密码」里客户端密码的“值(Value)”，不是 36 位“机密 ID”', true],
+                    'microsoft_tenant'        => ['Microsoft Tenant', 'common / organizations / consumers 或目录(租户) ID，默认 common', false],
+                ],
+            ],
+            'rainbow' => [
+                'title' => '彩虹聚合',
+                'desc'  => 'QQ / 微信等聚合登录',
+                'keys'  => [
+                    'rainbow_appid'  => ['彩虹 AppID', '彩虹聚合登录', false],
+                    'rainbow_appkey' => ['彩虹 AppKey', '彩虹聚合登录密钥', true],
+                    'rainbow_api'    => ['彩虹接口地址', '彩虹聚合登录 API，如 https://login.9o3.cn/connect.php', false],
+                ],
+            ],
         ],
     ],
     'image_host' => [
@@ -91,6 +116,11 @@ foreach ($groups as $group) {
     foreach ($group['keys'] as $key => $def) {
         $defs[$key] = $def;
     }
+    foreach ($group['subgroups'] ?? [] as $subgroup) {
+        foreach ($subgroup['keys'] as $key => $def) {
+            $defs[$key] = $def;
+        }
+    }
 }
 
 // 分批保存配置
@@ -120,6 +150,25 @@ $cur = [];
 $st = $db->query('SELECT skey, svalue FROM settings');
 foreach ($st as $row) $cur[$row['skey']] = $row['svalue'];
 
+$renderSettingFields = static function (array $keys, array $cur): void {
+    foreach ($keys as $key => [$label, $desc, $isPwd]) { ?>
+          <mdui-card variant="outlined" style="border-radius:12px; padding:14px 16px; margin-bottom:10px;">
+            <div style="font-weight:700; margin-bottom:4px;"><?= htmlspecialchars($label) ?></div>
+            <div style="font-size:12px; opacity:.6; margin-bottom:10px;"><?= htmlspecialchars($desc) ?> · <code style="opacity:.7;"><?= htmlspecialchars($key) ?></code></div>
+            <mdui-text-field
+              name="cfg[<?= htmlspecialchars($key) ?>]"
+              <?php if ($isPwd): ?>
+              placeholder="<?= !empty($cur[$key]) ? '已设置（留空保持不变）' : '未设置' ?>"
+              <?php else: ?>
+              value="<?= htmlspecialchars($cur[$key] ?? '') ?>"
+              <?php endif; ?>
+              <?= $isPwd ? 'type="password"' : '' ?>
+              clearable full-width
+              <?= $isPwd ? 'toggle-password' : '' ?>></mdui-text-field>
+          </mdui-card>
+    <?php }
+};
+
 $settingsCss = <<<'CSS'
 <style>
 .settings-toolbar{display:flex;gap:8px;justify-content:flex-end;margin:-6px 0 10px;}
@@ -134,9 +183,17 @@ $settingsCss = <<<'CSS'
 .settings-group-title small{font-size:12px;opacity:.6;}
 .settings-group-count{margin-left:auto;font-size:12px;opacity:.45;white-space:nowrap;}
 .settings-chevron{font-size:18px;opacity:.55;transition:transform .18s ease;margin-left:4px;}
-.settings-group[open] .settings-chevron{transform:rotate(180deg);}
+.settings-group[open] > summary .settings-chevron{transform:rotate(180deg);}
 .settings-fields{padding:12px 14px 2px;}
 .settings-fields mdui-card{display:block;margin-bottom:10px!important;}
+.settings-subgroup{background:rgba(128,128,128,.05);border:1px solid rgba(128,128,128,.16);border-radius:12px;margin-bottom:10px;overflow:hidden;}
+.settings-subgroup>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:12px 14px;user-select:none;}
+.settings-subgroup>summary::-webkit-details-marker{display:none;}
+.settings-subgroup[open]>summary{border-bottom:1px solid rgba(128,128,128,.14);}
+.settings-subgroup-title{font-size:14px;font-weight:600;flex:0 0 auto;}
+.settings-subgroup>summary small{font-size:12px;opacity:.55;flex:1;min-width:0;}
+.settings-subgroup-fields{padding:10px 10px 0;}
+.settings-subgroup[open] > summary .settings-chevron{transform:rotate(180deg);}
 </style>
 CSS;
 pageHead('系统设置', '<link rel="stylesheet" href="/css/user.css">' . $settingsCss);
@@ -155,7 +212,12 @@ contentOpen('系统设置', '敏感配置已从代码迁移到此处，修改即
         <mdui-button variant="text" type="button" onclick="toggleAllSettings(true)">展开全部</mdui-button>
         <mdui-button variant="text" type="button" onclick="toggleAllSettings(false)">收起全部</mdui-button>
       </div>
-      <?php foreach ($groups as $gid => $group): ?>
+      <?php foreach ($groups as $gid => $group):
+        $groupCount = count($group['keys'] ?? []);
+        foreach ($group['subgroups'] ?? [] as $subgroup) {
+            $groupCount += count($subgroup['keys']);
+        }
+      ?>
       <details class="settings-group" data-group="<?= htmlspecialchars($gid) ?>">
         <summary>
           <span class="settings-group-icon"><mdui-icon name="<?= htmlspecialchars($group['icon']) ?>"></mdui-icon></span>
@@ -163,26 +225,27 @@ contentOpen('系统设置', '敏感配置已从代码迁移到此处，修改即
             <strong><?= htmlspecialchars($group['title']) ?></strong>
             <small><?= htmlspecialchars($group['desc']) ?></small>
           </span>
-          <span class="settings-group-count"><?= count($group['keys']) ?> 项</span>
+          <span class="settings-group-count"><?= $groupCount ?> 项</span>
           <span class="settings-chevron" aria-hidden="true">▾</span>
         </summary>
         <div class="settings-fields">
-          <?php foreach ($group['keys'] as $key => [$label, $desc, $isPwd]): ?>
-          <mdui-card variant="outlined" style="border-radius:12px; padding:14px 16px; margin-bottom:10px;">
-            <div style="font-weight:700; margin-bottom:4px;"><?= htmlspecialchars($label) ?></div>
-            <div style="font-size:12px; opacity:.6; margin-bottom:10px;"><?= htmlspecialchars($desc) ?> · <code style="opacity:.7;"><?= htmlspecialchars($key) ?></code></div>
-            <mdui-text-field
-              name="cfg[<?= htmlspecialchars($key) ?>]"
-              <?php if ($isPwd): ?>
-              placeholder="<?= !empty($cur[$key]) ? '已设置（留空保持不变）' : '未设置' ?>"
-              <?php else: ?>
-              value="<?= htmlspecialchars($cur[$key] ?? '') ?>"
-              <?php endif; ?>
-              <?= $isPwd ? 'type="password"' : '' ?>
-              clearable full-width
-              <?= $isPwd ? 'toggle-password' : '' ?>></mdui-text-field>
-          </mdui-card>
-          <?php endforeach; ?>
+          <?php if (!empty($group['subgroups'])): ?>
+            <?php foreach ($group['subgroups'] as $sid => $subgroup): ?>
+            <details class="settings-subgroup" data-group="<?= htmlspecialchars($gid . '_' . $sid) ?>">
+              <summary>
+                <span class="settings-subgroup-title"><?= htmlspecialchars($subgroup['title']) ?></span>
+                <small><?= htmlspecialchars($subgroup['desc']) ?></small>
+                <span class="settings-group-count"><?= count($subgroup['keys']) ?> 项</span>
+                <span class="settings-chevron" aria-hidden="true">▾</span>
+              </summary>
+              <div class="settings-subgroup-fields">
+                <?php $renderSettingFields($subgroup['keys'], $cur); ?>
+              </div>
+            </details>
+            <?php endforeach; ?>
+          <?php else: ?>
+            <?php $renderSettingFields($group['keys'], $cur); ?>
+          <?php endif; ?>
         </div>
       </details>
       <?php endforeach; ?>
@@ -205,7 +268,7 @@ contentOpen('系统设置', '敏感配置已从代码迁移到此处，修改即
 
     <script>
     (function () {
-      var groups = document.querySelectorAll('details.settings-group');
+      var groups = document.querySelectorAll('details.settings-group, details.settings-subgroup');
       groups.forEach(function (d) {
         var key = 'ac_settings_open_' + d.dataset.group;
         try { if (localStorage.getItem(key) === '1') d.open = true; } catch (e) {}
