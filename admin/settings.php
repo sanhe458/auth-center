@@ -4,6 +4,7 @@
  * 可视化编辑后台配置项（值存 settings 表，代码里用 cfg() 读取）
  */
 require_once __DIR__ . '/../api/lib/db.php';
+require_once __DIR__ . '/../api/lib/redis.php';
 require_once __DIR__ . '/../api/lib/helpers.php';
 require_once __DIR__ . '/../api/lib/page.php';
 require_once __DIR__ . '/../api/lib/mailer.php';
@@ -64,14 +65,8 @@ if (($_POST['action'] ?? '') === 'save') {
         }
     }
     // 清理无效 key
-    // 配置已变更，递增版本号使 Redis 缓存失效
-    try {
-        if (function_exists('redis') && function_exists('rk')) {
-            redis()->incr(rk('cfg:ver'));
-        }
-    } catch (Throwable $e) {
-        // Redis 不可用不影响保存
-    }
+    // 配置已变更，清空本请求缓存并递增 Redis 版本号
+    cfgClear();
     header('Location: settings.php?msg=saved');
     exit;
 }
