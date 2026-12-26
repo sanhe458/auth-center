@@ -119,7 +119,7 @@ contentOpen('绑定渠道', '关联第三方账号，用它们快速登录');
             <mdui-button variant="text" color="error" type="submit" style="font-size:12px;">解绑</mdui-button>
           </form>
           <?php else: ?>
-          <mdui-button slot="end-icon" variant="text" color="tertiary" icon="link--outlined" onclick="location.href='/api/oauth/rainbow?type=gitee'" style="font-size:12px;">绑定</mdui-button>
+          <mdui-button slot="end-icon" variant="text" color="tertiary" icon="link--outlined" onclick="location.href='/api/oauth/gitee'" style="font-size:12px;">绑定</mdui-button>
           <?php endif; ?>
         </mdui-list-item>
       </mdui-list>

@@ -33,7 +33,6 @@ function giteeLogin(): void
 function giteeCallback(): void
 {
     session_start();
-    error_log('[gitee-cb] params: ' . json_encode($_GET) . ' session_user: ' . ($_SESSION['user_id'] ?? 'none') . ' state_ok: ' . (($_GET['state'] ?? '') === ($_SESSION['gitee_oauth_state'] ?? '') ? 'yes' : 'no'));
 
     // ① 校验 state（防 CSRF）
     $state = $_GET['state'] ?? '';
@@ -59,7 +58,9 @@ function giteeCallback(): void
     curl_setopt_array($ch, [
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_POST           => true,
-        CURLOPT_TIMEOUT        => 15,
+        CURLOPT_CONNECTTIMEOUT => 10,
+        CURLOPT_TIMEOUT        => 30,
+        CURLOPT_HTTPHEADER     => ['Accept: application/json', 'User-Agent: AuthCenter'],
         CURLOPT_POSTFIELDS     => http_build_query([
             'grant_type'    => 'authorization_code',
             'code'          => $code,
@@ -71,8 +72,8 @@ function giteeCallback(): void
     $resp = curl_exec($ch);
     curl_close($ch);
     $tok = json_decode((string)$resp, true);
-    error_log('[gitee-cb] token resp: ' . substr((string)$resp, 0, 200));
     if (empty($tok['access_token'])) {
+        error_log('[gitee-cb] token exchange failed');
         header('Location: ' . APP_BASE . '/login.php?error=gitee_token_failed');
         exit;
     }
@@ -82,20 +83,21 @@ function giteeCallback(): void
     $ch = curl_init('https://gitee.com/api/v5/user?access_token=' . urlencode($accessToken));
     curl_setopt_array($ch, [
         CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_TIMEOUT        => 15,
-        CURLOPT_HTTPHEADER     => ['User-Agent: AuthCenter'],
+        CURLOPT_CONNECTTIMEOUT => 10,
+        CURLOPT_TIMEOUT        => 30,
+        CURLOPT_HTTPHEADER     => ['Accept: application/json', 'User-Agent: AuthCenter'],
     ]);
     $userResp = curl_exec($ch);
     curl_close($ch);
     $user = json_decode((string)$userResp, true);
-    error_log('[gitee-cb] user resp: ' . substr((string)$userResp, 0, 200));
     if (empty($user['id'])) {
+        error_log('[gitee-cb] user info fetch failed');
         header('Location: ' . APP_BASE . '/login.php?error=gitee_user_failed');
         exit;
     }
 
     $giteeId  = (string)$user['id'];
-    $nickname = $user['name'] ?: ($user['login'] ?? ('gitee_' . substr($giteeId, -4)));
+    $nickname = !empty($user['name']) ? $user['name'] : ($user['login'] ?? ('gitee_' . substr($giteeId, -4)));
     $avatar   = $user['avatar_url'] ?? null;
     $email    = $user['email'] ?? '';
 
@@ -104,8 +106,9 @@ function giteeCallback(): void
         $ch = curl_init('https://gitee.com/api/v5/emails?access_token=' . urlencode($accessToken));
         curl_setopt_array($ch, [
             CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_TIMEOUT        => 15,
-            CURLOPT_HTTPHEADER     => ['User-Agent: AuthCenter'],
+            CURLOPT_CONNECTTIMEOUT => 10,
+            CURLOPT_TIMEOUT        => 30,
+            CURLOPT_HTTPHEADER     => ['Accept: application/json', 'User-Agent: AuthCenter'],
         ]);
         $emails = json_decode((string)curl_exec($ch), true);
         curl_close($ch);

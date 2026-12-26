@@ -113,6 +113,10 @@ pageHead('登录', '<link rel="stylesheet" href="/lib/captcha.css?v=' . (filemti
                   'github_no_code' => 'GitHub 授权失败（缺少授权码）',
                   'github_token_failed' => 'GitHub 登录失败（获取令牌失败）',
                   'github_user_failed' => 'GitHub 登录失败（获取用户信息失败）',
+                  'gitee_denied' => '已取消 Gitee 授权',
+                  'gitee_no_code' => 'Gitee 授权失败（缺少授权码）',
+                  'gitee_token_failed' => 'Gitee 登录失败（获取令牌失败）',
+                  'gitee_user_failed' => 'Gitee 登录失败（获取用户信息失败）',
                   'rainbow_no_code' => '第三方授权失败（缺少授权码）',
                   'rainbow_state' => '第三方登录会话已失效，请重新尝试',
                   'rainbow_failed' => '第三方登录失败',
@@ -149,7 +153,7 @@ pageHead('登录', '<link rel="stylesheet" href="/lib/captcha.css?v=' . (filemti
             <a class="social-btn" href="/api/oauth/github" style="--c:24292f">
               <img src="/icons/github.png">
             </a>
-            <a class="social-btn" href="/api/oauth/rainbow?type=gitee" style="--c:de6d2c">
+            <a class="social-btn" href="/api/oauth/gitee" style="--c:de6d2c">
               <img src="/icons/gitee.png">
             </a>
           </div>
