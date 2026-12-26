@@ -63,6 +63,11 @@ function smsBind(): void
     if (session_status() !== PHP_SESSION_ACTIVE) session_start();
     $userId = (int)($_SESSION['user_id'] ?? 0);
     if ($userId <= 0) fail(41007, '未登录', 401);
+    $st = db()->prepare('SELECT phone FROM users WHERE id = ? LIMIT 1');
+    $st->execute([$userId]);
+    if (trim((string)$st->fetchColumn()) !== '') {
+        fail(46009, '已绑定手机号，不能重复绑定', 400);
+    }
     $mobile = smsNormalizePhone((string)param('mobile', param('phone', '')));
     $code   = trim((string)param('code', ''));
     if (!smsValidPhone($mobile)) fail(46003, '请输入正确的手机号', 400);

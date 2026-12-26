@@ -110,9 +110,12 @@ function smsSendCode(string $phone, string $scene, int $userId = 0): array
         if ((int)$owner['status'] !== 1) throw new RuntimeException('账号已被禁用');
     } elseif ($scene === 'bind') {
         if ($userId <= 0) throw new RuntimeException('请先登录');
-        if ($owner && (int)$owner['id'] !== $userId) {
-            throw new RuntimeException('该手机号已绑定其他账号');
+        $cur = db()->prepare('SELECT phone FROM users WHERE id = ? LIMIT 1');
+        $cur->execute([$userId]);
+        if (trim((string)$cur->fetchColumn()) !== '') {
+            throw new RuntimeException('已绑定手机号，不能重复绑定');
         }
+        if ($owner) throw new RuntimeException('该手机号已绑定其他账号');
     }
 
     if (redis()->exists(rk('sms:cool:' . $phone))) {

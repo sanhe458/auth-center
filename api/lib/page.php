@@ -14,7 +14,7 @@ function currentUser(): ?array
     $userId = $_SESSION['user_id'] ?? null;
     if (!$userId) return null;
 
-    $st = db()->prepare('SELECT id, uid, nickname, avatar, email, role, github_id, created_at FROM users WHERE id = ? AND status = 1 LIMIT 1');
+    $st = db()->prepare('SELECT id, uid, nickname, avatar, email, phone, phone_verified_at, role, github_id, created_at FROM users WHERE id = ? AND status = 1 LIMIT 1');
     $st->execute([(int)$userId]);
     $u = $st->fetch();
     return $u ?: null;
