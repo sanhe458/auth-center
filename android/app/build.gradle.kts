@@ -16,7 +16,7 @@ android {
         versionName = "1.0.0"
 
         // 默认服务器地址（可在 App 内设置页修改）
-        buildConfigField("String", "DEFAULT_BASE_URL", "\"https://auth.sanhe.com.mp\"")
+        buildConfigField("String", "DEFAULT_BASE_URL", "\"https://auth.sanhe.dpdns.org\"")
         // 默认回调地址（自定义 scheme，需与 AuthCenter 应用注册的 callback_url 一致）
         buildConfigField("String", "DEFAULT_REDIRECT_URI", "\"authcenter://callback\"")
         // 内置官方应用凭据（AuthCenter 内置，开箱即用，无需注册）

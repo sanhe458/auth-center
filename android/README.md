@@ -34,7 +34,7 @@ echo "sdk.dir=/path/to/android-sdk" > local.properties
 1. 到 Auth Center 开发者控制台注册应用：
    - 回调地址填 `authcenter://callback`（与 App 内默认回调一致，可改）
    - 权限勾选：**basic**（必选）+ **notify**（若要发通知）
-2. 打开 App，填入服务器地址（默认 `https://auth.sanhe.com.mp`）、client_id、client_secret、回调地址
+2. 打开 App，填入服务器地址（默认 `https://auth.sanhe.dpdns.org`）、client_id、client_secret、回调地址
 3. 点「使用 AuthCenter 登录」→ WebView 里登录授权 → 自动进入主页
 4. 主页可查看用户信息、发送通知、刷新/退出
 

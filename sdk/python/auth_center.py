@@ -36,7 +36,7 @@ class AuthCenterError(Exception):
 
 
 class AuthCenter:
-    BASE_URL = 'https://auth.sanhe.com.mp'
+    BASE_URL = 'https://auth.sanhe.dpdns.org'
 
     def __init__(self, client_id, client_secret, redirect_uri,
                  base_url=None, timeout=15):

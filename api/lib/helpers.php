@@ -64,7 +64,7 @@ function securityLog(string $event, array $ctx = []): void
 /** 行为验证码服务端校验（AJ-Captcha 一次验证），失败抛异常 */
 function captchaVerify(): void
 {
-    $base = dirname(__DIR__, 2); // /var/www/auth.sanhe.com.mp
+    $base = dirname(__DIR__, 2); // /var/www/auth.sanhe.dpdns.org
     require_once $base . '/ajcaptcha/vendor/autoload.php';
     $config = require $base . '/ajcaptcha/src/config.php';
     $svc = new \Fastknife\Service\BlockPuzzleCaptchaService($config);

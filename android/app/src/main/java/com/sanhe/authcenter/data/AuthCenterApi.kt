@@ -17,7 +17,7 @@ import java.util.concurrent.TimeUnit
 /**
  * Auth Center API 客户端（标准 OAuth 2.0）
  *
- * 接口契约（auth.sanhe.com.mp 文档）：
+ * 接口契约（auth.sanhe.dpdns.org 文档）：
  *   GET  {base}/api/oauth/authorize  授权页（登录态浏览器访问）
  *   POST {base}/api/oauth/token      授权码换令牌 / 刷新令牌（form 表单）
  *   POST {base}/api/oauth/revoke     吊销令牌
