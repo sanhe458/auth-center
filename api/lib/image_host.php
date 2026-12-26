@@ -5,7 +5,8 @@
  * 复用 imgbb 上传图片，可选过期时间。
  * 过期档位：1天 / 7天 / 30天 / 90天 / 180天 / 永久
  *   - 免费用户可用：1/7/30 天
- *   - 永久、90、180 天需 10 元解锁（永久解锁一次，终身有效）
+ *   - 支付功能开启时，永久、90、180 天需 10 元解锁（永久解锁一次，终身有效）
+ *   - 支付功能关闭时，全部档位免费可用，无需解锁
  * 开发者可通过应用凭证(client_id+secret+image权限)调用上传接口，
  * 上传归属到该用户自己的图床。
  */
@@ -38,6 +39,12 @@ function imageIsPermanent(int $userId): bool
     return $cache[$userId];
 }
 
+/** 当前是否可无限制使用全部档位（支付关闭时全部免费） */
+function imageHasFullAccess(int $userId): bool
+{
+    return !featureEnabled('billing') || imageIsPermanent($userId);
+}
+
 /**
  * 校验过期档位，返回 [seconds|null, tierKey]
  * @throws RuntimeException 当该档位需解锁而用户未解锁
@@ -49,11 +56,7 @@ function imageResolveTier(?string $tierKey, int $userId): array
         throw new RuntimeException('无效的过期时间选项');
     }
     [$label, $seconds, $needUnlock] = $tiers[$tierKey];
-    if ($needUnlock && !imageIsPermanent($userId)) {
-        // 余额与支付关闭时，付费档位等同于不存在，不暴露解锁/价格信息
-        if (!featureEnabled('billing')) {
-            throw new RuntimeException('无效的过期时间选项');
-        }
+    if ($needUnlock && !imageHasFullAccess($userId)) {
         throw new RuntimeException('该选项（' . $label . '）需解锁图床永久权限，10 元一次，终身有效');
     }
     return [$seconds, $tierKey];

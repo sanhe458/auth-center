@@ -2,7 +2,8 @@
 /**
  * 用户端 · 我的图床
  * 上传图片（复用 imgbb），可选过期时间。
- * 档位：1/7/30 天免费；90/180 天、永久需 10 元解锁，一次付费终身有效。
+ * 档位：1/7/30 天免费；支付开启时 90/180 天、永久需 10 元解锁；
+ *       支付关闭时全部档位免费可用（含永久）。
  * 图床页涉及支付解锁走应用余额；开发者可通过 API 调用。
  */
 require_once __DIR__ . '/../api/lib/db.php';
@@ -90,16 +91,11 @@ $tiers = [
     ['180d', '180 天', false],
     ['forever', '永久', false],
 ];
-if (!$permanent) {
-    if ($billingOn) {
-        // 支付功能开启时才展示付费解锁档位
-        $tiers[3][2] = true;
-        $tiers[4][2] = true;
-        $tiers[5][2] = true;
-    } else {
-        // 支付功能关闭：只保留免费档位，不出现任何解锁/价格痕迹
-        $tiers = array_slice($tiers, 0, 3);
-    }
+if (!$permanent && $billingOn) {
+    // 支付功能开启时才锁定付费档位；支付关闭时全部档位免费
+    $tiers[3][2] = true;
+    $tiers[4][2] = true;
+    $tiers[5][2] = true;
 }
 ?>
 <script>

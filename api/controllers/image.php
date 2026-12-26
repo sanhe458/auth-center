@@ -9,7 +9,7 @@
  * 开发者：POST /api/image/upload_app  应用凭证(client_id+client_secret+image权限)上传
  *         上传归属到 应用owner 的图床
  *
- * 过期档位：tier = 1d / 7d / 30d / 90d / 180d / forever（后三者需解锁）
+ * 过期档位：tier = 1d / 7d / 30d / 90d / 180d / forever（支付开启时后三者需解锁）
  */
 require_once __DIR__ . '/../lib/db.php';
 require_once __DIR__ . '/../lib/helpers.php';
@@ -159,15 +159,17 @@ function imageStatus(): void
     session_start();
     $userId = $_SESSION['user_id'] ?? null;
     if (!$userId) fail(41007, '未登录', 401);
+    $billingOn = featureEnabled('billing');
+    $permanent = imageHasFullAccess((int)$userId);
     ok([
-        'permanent' => imageIsPermanent((int)$userId),
+        'permanent' => $permanent,
         'tiers'     => [
             ['key' => '1d',     'label' => '1 天',  'locked' => false],
             ['key' => '7d',     'label' => '7 天',  'locked' => false],
             ['key' => '30d',    'label' => '30 天', 'locked' => false],
-            ['key' => '90d',    'label' => '90 天', 'locked' => true],
-            ['key' => '180d',   'label' => '180 天','locked' => true],
-            ['key' => 'forever','label' => '永久',  'locked' => true],
+            ['key' => '90d',    'label' => '90 天', 'locked' => $billingOn && !$permanent],
+            ['key' => '180d',   'label' => '180 天','locked' => $billingOn && !$permanent],
+            ['key' => 'forever','label' => '永久',  'locked' => $billingOn && !$permanent],
         ],
     ]);
 }

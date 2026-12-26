@@ -42,7 +42,7 @@ function featureDefs(): array
         ],
         'image_host' => [
             'label'    => '图床与图片上传',
-            'desc'     => '我的图床、图床接口、image 权限范围，以及头像/应用图标的图床上传入口。',
+            'desc'     => '我的图床、图床接口、image 权限范围，以及头像/应用图标的图床上传入口；支付功能关闭时全部过期档位免费。',
             'icon'     => 'image--outlined',
             'requires' => [],
         ],
@@ -206,7 +206,7 @@ function featureApiGuard(string $controller, string $action): void
 
         case 'image':
             if (!featureEnabled('image_host')) $missingController();
-            if (in_array($action, ['status', 'unlock_prepare', 'unlock_confirm', 'unlock_notify'], true)
+            if (in_array($action, ['unlock_prepare', 'unlock_confirm', 'unlock_notify'], true)
                 && !featureEnabled('billing')) {
                 fail(40000, '未知图床操作', 404);
             }
