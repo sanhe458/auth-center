@@ -107,7 +107,9 @@ function microsoftCallback(): void
     curl_close($ch);
     $tok = json_decode((string)$resp, true);
     if (empty($tok['id_token'])) {
-        error_log('[microsoft-cb] token exchange failed');
+        error_log('[microsoft-cb] token exchange failed: '
+            . (string)($tok['error'] ?? 'no_id_token') . ' '
+            . substr((string)($tok['error_description'] ?? ''), 0, 300));
         header('Location: ' . APP_BASE . '/login.php?error=microsoft_token_failed');
         exit;
     }
