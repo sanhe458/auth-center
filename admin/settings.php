@@ -24,32 +24,74 @@ if (($_POST['action'] ?? '') === 'test_email') {
     }
 }
 
-// 可配置项定义（键 => [标签, 说明, 是否密码]
-$defs = [
-    'imgbb_key'           => ['图床 IMGBB Key', '用户头像图床上传', false],
-    'secret_pepper'       => ['密钥加盐 Pepper', '密钥 HMAC 加盐，修改会使旧密钥失效', true],
-    'github_client_id'    => ['GitHub Client ID', 'GitHub OAuth 应用', false],
-    'github_client_secret'=> ['GitHub Client Secret', 'GitHub OAuth 密钥', true],
-    'rainbow_appid'       => ['彩虹 AppID', '彩虹聚合登录', false],
-    'rainbow_appkey'      => ['彩虹 AppKey', '彩虹聚合登录密钥', true],
-    'rainbow_api'         => ['彩虹接口地址', '彩虹聚合登录 API，如 https://login.9o3.cn/connect.php', false],
-    'gitee_client_id'     => ['Gitee Client ID', 'Gitee OAuth 应用', false],
-    'gitee_client_secret' => ['Gitee Client Secret', 'Gitee OAuth 密钥', true],
-    'microsoft_client_id'     => ['Microsoft 应用程序(客户端) ID', 'Microsoft Entra 应用注册中的 Application (client) ID', false],
-    'microsoft_client_secret' => ['Microsoft 客户端密码', '填「证书和密码」里客户端密码的“值(Value)”，不是 36 位“机密 ID”', true],
-    'microsoft_tenant'        => ['Microsoft Tenant', 'common / organizations / consumers 或目录(租户) ID，默认 common', false],
-    'epay_api_url'        => ['易支付接口地址', 'mapi.php 上级地址', false],
-    'epay_mch_id'         => ['易支付商户ID', '商户号', false],
-    'epay_key'            => ['易支付 MD5 密钥', '商户密钥', true],
-    // ---- 邮件通知（SMTP）----
-    'smtp_host'           => ['SMTP 服务器', '默认 smtp.qq.com，可改其他邮箱服务商', false],
-    'smtp_port'           => ['SMTP 端口', '默认 465（SSL）。TLS 用 587', false],
-    'smtp_secure'         => ['加密方式', 'ssl / tls / none，默认 ssl', false],
-    'smtp_user'           => ['邮箱账号', 'QQ 邮箱填完整地址，如 yourname@qq.com', false],
-    'smtp_pass'           => ['邮箱授权码', 'QQ 邮箱：设置→账户→开启 SMTP 后生成的授权码（非登录密码）', true],
-    'smtp_from'           => ['发件人地址', '留空默认用邮箱账号', false],
-    'smtp_from_name'      => ['发件人显示名', '默认 Auth Center', false],
+// 可配置项分组（键 => [标签, 说明, 是否密码]）
+$groups = [
+    'third_party' => [
+        'title' => '第三方登录',
+        'desc'  => 'GitHub / Gitee / Microsoft / 彩虹聚合',
+        'icon'  => 'link--outlined',
+        'keys'  => [
+            'github_client_id'        => ['GitHub Client ID', 'GitHub OAuth 应用', false],
+            'github_client_secret'    => ['GitHub Client Secret', 'GitHub OAuth 密钥', true],
+            'gitee_client_id'         => ['Gitee Client ID', 'Gitee OAuth 应用', false],
+            'gitee_client_secret'     => ['Gitee Client Secret', 'Gitee OAuth 密钥', true],
+            'microsoft_client_id'     => ['Microsoft 应用程序(客户端) ID', 'Microsoft Entra 应用注册中的 Application (client) ID', false],
+            'microsoft_client_secret' => ['Microsoft 客户端密码', '填「证书和密码」里客户端密码的“值(Value)”，不是 36 位“机密 ID”', true],
+            'microsoft_tenant'        => ['Microsoft Tenant', 'common / organizations / consumers 或目录(租户) ID，默认 common', false],
+            'rainbow_appid'           => ['彩虹 AppID', '彩虹聚合登录', false],
+            'rainbow_appkey'          => ['彩虹 AppKey', '彩虹聚合登录密钥', true],
+            'rainbow_api'             => ['彩虹接口地址', '彩虹聚合登录 API，如 https://login.9o3.cn/connect.php', false],
+        ],
+    ],
+    'image_host' => [
+        'title' => '图床',
+        'desc'  => '图片上传与图床服务',
+        'icon'  => 'add_a_photo--outlined',
+        'keys'  => [
+            'imgbb_key' => ['图床 IMGBB Key', '用户头像图床上传', false],
+        ],
+    ],
+    'billing' => [
+        'title' => '余额与支付',
+        'desc'  => '易支付收款与钱包充值',
+        'icon'  => 'payments--outlined',
+        'keys'  => [
+            'epay_api_url' => ['易支付接口地址', 'mapi.php 上级地址', false],
+            'epay_mch_id'  => ['易支付商户ID', '商户号', false],
+            'epay_key'     => ['易支付 MD5 密钥', '商户密钥', true],
+        ],
+    ],
+    'mail' => [
+        'title' => '邮件通知',
+        'desc'  => 'SMTP 发信配置',
+        'icon'  => 'send--outlined',
+        'keys'  => [
+            'smtp_host'      => ['SMTP 服务器', '默认 smtp.qq.com，可改其他邮箱服务商', false],
+            'smtp_port'      => ['SMTP 端口', '默认 465（SSL）。TLS 用 587', false],
+            'smtp_secure'    => ['加密方式', 'ssl / tls / none，默认 ssl', false],
+            'smtp_user'      => ['邮箱账号', 'QQ 邮箱填完整地址，如 yourname@qq.com', false],
+            'smtp_pass'      => ['邮箱授权码', 'QQ 邮箱：设置→账户→开启 SMTP 后生成的授权码（非登录密码）', true],
+            'smtp_from'      => ['发件人地址', '留空默认用邮箱账号', false],
+            'smtp_from_name' => ['发件人显示名', '默认 Auth Center', false],
+        ],
+    ],
+    'security' => [
+        'title' => '安全与系统',
+        'desc'  => '密钥加盐等底层配置，修改前请确认',
+        'icon'  => 'lock--outlined',
+        'keys'  => [
+            'secret_pepper' => ['密钥加盐 Pepper', '密钥 HMAC 加盐，修改会使旧密钥失效', true],
+        ],
+    ],
 ];
+
+// 保存逻辑仍按扁平配置项处理
+$defs = [];
+foreach ($groups as $group) {
+    foreach ($group['keys'] as $key => $def) {
+        $defs[$key] = $def;
+    }
+}
 
 // 分批保存配置
 if (($_POST['action'] ?? '') === 'save') {
@@ -78,7 +120,26 @@ $cur = [];
 $st = $db->query('SELECT skey, svalue FROM settings');
 foreach ($st as $row) $cur[$row['skey']] = $row['svalue'];
 
-pageHead('系统设置', '<link rel="stylesheet" href="/css/user.css">');
+$settingsCss = <<<'CSS'
+<style>
+.settings-toolbar{display:flex;gap:8px;justify-content:flex-end;margin:-6px 0 10px;}
+.settings-group{background:rgba(128,128,128,.06);border:1px solid rgba(128,128,128,.18);border-radius:16px;margin-bottom:12px;overflow:hidden;}
+.settings-group>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:15px 16px;user-select:none;}
+.settings-group>summary::-webkit-details-marker{display:none;}
+.settings-group[open]>summary{border-bottom:1px solid rgba(128,128,128,.14);}
+.settings-group-icon{width:36px;height:36px;border-radius:10px;background:rgba(128,128,128,.12);display:flex;align-items:center;justify-content:center;flex:0 0 auto;}
+.settings-group-icon mdui-icon{font-size:20px;opacity:.8;}
+.settings-group-title{min-width:0;display:flex;flex-direction:column;gap:2px;}
+.settings-group-title strong{font-size:15px;font-weight:700;}
+.settings-group-title small{font-size:12px;opacity:.6;}
+.settings-group-count{margin-left:auto;font-size:12px;opacity:.45;white-space:nowrap;}
+.settings-chevron{font-size:18px;opacity:.55;transition:transform .18s ease;margin-left:4px;}
+.settings-group[open] .settings-chevron{transform:rotate(180deg);}
+.settings-fields{padding:12px 14px 2px;}
+.settings-fields mdui-card{display:block;margin-bottom:10px!important;}
+</style>
+CSS;
+pageHead('系统设置', '<link rel="stylesheet" href="/css/user.css">' . $settingsCss);
 pageNav($admin);
 echo '<div class="shell">';
 adminSidebar('settings');
@@ -90,21 +151,40 @@ contentOpen('系统设置', '敏感配置已从代码迁移到此处，修改即
 
     <form method="POST">
       <input type="hidden" name="action" value="save">
-      <?php foreach ($defs as $key => [$label, $desc, $isPwd]): ?>
-      <mdui-card variant="elevated" style="border-radius:12px; padding:16px 18px; margin-bottom:12px;">
-        <div style="font-weight:700; margin-bottom:4px;"><?= htmlspecialchars($label) ?></div>
-        <div style="font-size:12px; opacity:.6; margin-bottom:10px;"><?= htmlspecialchars($desc) ?> · <code style="opacity:.7;"><?= htmlspecialchars($key) ?></code></div>
-        <mdui-text-field
-          name="cfg[<?= htmlspecialchars($key) ?>]"
-          <?php if ($isPwd): ?>
-          placeholder="<?= !empty($cur[$key]) ? '已设置（留空保持不变）' : '未设置' ?>"
-          <?php else: ?>
-          value="<?= htmlspecialchars($cur[$key] ?? '') ?>"
-          <?php endif; ?>
-          <?= $isPwd ? 'type="password"' : '' ?>
-          clearable full-width
-          <?= $isPwd ? 'toggle-password' : '' ?>></mdui-text-field>
-      </mdui-card>
+      <div class="settings-toolbar">
+        <mdui-button variant="text" type="button" onclick="toggleAllSettings(true)">展开全部</mdui-button>
+        <mdui-button variant="text" type="button" onclick="toggleAllSettings(false)">收起全部</mdui-button>
+      </div>
+      <?php foreach ($groups as $gid => $group): ?>
+      <details class="settings-group" data-group="<?= htmlspecialchars($gid) ?>">
+        <summary>
+          <span class="settings-group-icon"><mdui-icon name="<?= htmlspecialchars($group['icon']) ?>"></mdui-icon></span>
+          <span class="settings-group-title">
+            <strong><?= htmlspecialchars($group['title']) ?></strong>
+            <small><?= htmlspecialchars($group['desc']) ?></small>
+          </span>
+          <span class="settings-group-count"><?= count($group['keys']) ?> 项</span>
+          <span class="settings-chevron" aria-hidden="true">▾</span>
+        </summary>
+        <div class="settings-fields">
+          <?php foreach ($group['keys'] as $key => [$label, $desc, $isPwd]): ?>
+          <mdui-card variant="outlined" style="border-radius:12px; padding:14px 16px; margin-bottom:10px;">
+            <div style="font-weight:700; margin-bottom:4px;"><?= htmlspecialchars($label) ?></div>
+            <div style="font-size:12px; opacity:.6; margin-bottom:10px;"><?= htmlspecialchars($desc) ?> · <code style="opacity:.7;"><?= htmlspecialchars($key) ?></code></div>
+            <mdui-text-field
+              name="cfg[<?= htmlspecialchars($key) ?>]"
+              <?php if ($isPwd): ?>
+              placeholder="<?= !empty($cur[$key]) ? '已设置（留空保持不变）' : '未设置' ?>"
+              <?php else: ?>
+              value="<?= htmlspecialchars($cur[$key] ?? '') ?>"
+              <?php endif; ?>
+              <?= $isPwd ? 'type="password"' : '' ?>
+              clearable full-width
+              <?= $isPwd ? 'toggle-password' : '' ?>></mdui-text-field>
+          </mdui-card>
+          <?php endforeach; ?>
+        </div>
+      </details>
       <?php endforeach; ?>
       <mdui-button variant="filled" icon="save--outlined" type="submit" style="margin-top:4px;">保存全部设置</mdui-button>
     </form>
@@ -122,6 +202,22 @@ contentOpen('系统设置', '敏感配置已从代码迁移到此处，修改即
         <mdui-button variant="tonal" icon="send--outlined" type="submit">发测试邮件</mdui-button>
       </form>
     </mdui-card>
+
+    <script>
+    (function () {
+      var groups = document.querySelectorAll('details.settings-group');
+      groups.forEach(function (d) {
+        var key = 'ac_settings_open_' + d.dataset.group;
+        try { if (localStorage.getItem(key) === '1') d.open = true; } catch (e) {}
+        d.addEventListener('toggle', function () {
+          try { localStorage.setItem(key, d.open ? '1' : '0'); } catch (e) {}
+        });
+      });
+      window.toggleAllSettings = function (open) {
+        groups.forEach(function (d) { d.open = open; });
+      };
+    })();
+    </script>
 <?php
 contentClose();
 echo '</div>';
