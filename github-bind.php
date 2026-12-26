@@ -9,6 +9,8 @@ require_once __DIR__ . '/api/lib/db.php';
 require_once __DIR__ . '/api/lib/helpers.php';
 require_once __DIR__ . '/api/lib/page.php';
 
+featureRequirePage('third_party_login');
+
 session_start();
 csrfGuard();
 $gh = $_SESSION['gh_pending'] ?? null;

@@ -8,7 +8,19 @@ require_once __DIR__ . '/../api/lib/page.php';
 require_once __DIR__ . '/../api/lib/scopes.php';
 require_once __DIR__ . '/../api/lib/pay.php'; // genPid / genPayKey
 
+$billingOn   = featureEnabled('billing');
+$imageHostOn = featureEnabled('image_host');
+// 支付功能关闭时，「开通收款商户」这个动作等同于不存在
+if (!$billingOn && (($_POST['action'] ?? '') === 'open_merchant')) {
+    featureNotFoundPage();
+}
+
 $user = requireLoginPage();
+// 易支付收款是管理员账号创建的应用专属模块；普通用户的应用完全不存在该模块
+$epayOn = $billingOn && isAdminUser($user);
+if (!$epayOn && (($_POST['action'] ?? '') === 'open_merchant')) {
+    featureNotFoundPage();
+}
 $db = db();
 $clientId = $_GET['id'] ?? '';
 
@@ -27,9 +39,11 @@ $appScopes = array_column($st->fetchAll(), 'scope');
 
 // 易支付收款商户（一个应用最多关联一个商户）
 $merchant = null;
-$st = $db->prepare('SELECT * FROM pay_merchants WHERE app_id = ? AND owner_id = ? LIMIT 1');
-$st->execute([$app['id'], $app['owner_id']]);
-$merchant = $st->fetch() ?: null;
+if ($epayOn) {
+    $st = $db->prepare('SELECT * FROM pay_merchants WHERE app_id = ? AND owner_id = ? LIMIT 1');
+    $st->execute([$app['id'], $app['owner_id']]);
+    $merchant = $st->fetch() ?: null;
+}
 
 $msg = '';
 $err = '';
@@ -70,7 +84,8 @@ if (($_POST['action'] ?? '') === 'save') {
     } elseif (!preg_match('#^https?://#i', $cb)) {
         $err = '回调地址需以 http:// 或 https:// 开头';
     } else {
-        $scopes = sanitizeScopes($scopes);
+        // 被功能开关隐藏的权限不因本次保存而丢失
+        $scopes = scopeMergeDisabled($scopes, $appScopes);
 
         $db->prepare('UPDATE apps SET name=?, description=?, callback_url=?, homepage=? WHERE id=?')
             ->execute([$name, $desc, $cb, $home, $app['id']]);
@@ -88,7 +103,7 @@ if (($_POST['action'] ?? '') === 'save') {
 }
 
 // 开通易支付收款商户（POST）
-if (($_POST['action'] ?? '') === 'open_merchant') {
+if ($epayOn && (($_POST['action'] ?? '') === 'open_merchant')) {
     if (!$merchant) {
         try {
             $pid = genPid();
@@ -124,7 +139,7 @@ $scopeDefs = scopeDefs();
 pageHead($app['name'], '<link rel="stylesheet" href="/css/user.css?v=20260818a">');
 pageNav($user);
 echo '<div class="shell">';
-devSidebar('devapps');
+devSidebar('devapps', $user);
 ?>
 <div class="content">
     <div class="back-btn" onclick="location.href='apps.php'"><mdui-icon name="arrow_back--outlined" style="font-size:18px;"></mdui-icon>返回我的应用</div>
@@ -136,8 +151,10 @@ devSidebar('devapps');
     <mdui-card class="app-head" variant="elevated">
       <div style="position:relative;">
         <mdui-avatar id="h-avatar" style="--mdui-avatar-size:56px; border-radius:18px;"><?php if (!empty($app['icon'])): ?><img src="<?= htmlspecialchars($app['icon']) ?>" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:18px;"><?php else: ?><div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#2dd4bf,#0ea5e9);border-radius:18px;"><mdui-icon name="apps--outlined" style="font-size:26px;"></mdui-icon></div><?php endif; ?></mdui-avatar>
+        <?php if ($imageHostOn): ?>
         <input type="file" id="icon-input" accept="image/jpeg,image/png,image/gif,image/webp" style="display:none;">
         <mdui-icon name="edit--outlined" onclick="document.getElementById('icon-input').click()" style="position:absolute;bottom:-4px;right:-4px;background:var(--mdui-color-surface-container);border-radius:50%;padding:4px;font-size:16px;cursor:pointer;border:1px solid var(--ac-border,#26262e);"></mdui-icon>
+        <?php endif; ?>
       </div>
       <div class="info">
         <div class="nm"><?= htmlspecialchars($app['name']) ?> <?= appStatusBadge((int)$app['status']) ?></div>
@@ -145,7 +162,9 @@ devSidebar('devapps');
         <div class="cid">client_id: <?= htmlspecialchars($app['client_id']) ?></div>
       </div>
     </mdui-card>
+    <?php if ($imageHostOn): ?>
     <div id="icon-status" style="font-size:12px;opacity:.7;margin-top:6px;"></div>
+    <?php endif; ?>
 
     <?php if ($regenedSecret): ?>
     <!-- 重置后的 client_secret（一次性展示） -->
@@ -218,6 +237,7 @@ devSidebar('devapps');
       </mdui-card>
     </form>
 
+    <?php if ($epayOn): ?>
     <!-- 易支付收款（商户信息） -->
     <?php if ($merchant): ?>
     <mdui-card class="form-card" variant="elevated">
@@ -248,6 +268,7 @@ devSidebar('devapps');
       </form>
     </mdui-card>
     <?php endif; ?>
+    <?php endif; ?>
 
     <!-- 危险区 -->
     <div class="danger-zone">
@@ -259,6 +280,7 @@ devSidebar('devapps');
       </form>
     </div>
 </div>
+<?php if ($imageHostOn): ?>
 <script>
 (function(){
   const clientId = <?= json_encode($app['client_id']) ?>;
@@ -337,6 +359,7 @@ devSidebar('devapps');
   });
 })();
 </script>
+<?php endif; ?>
 <?php
 echo '</div>';
 pageFoot(); ?>

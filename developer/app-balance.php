@@ -10,7 +10,11 @@ require_once __DIR__ . '/../api/lib/helpers.php';
 require_once __DIR__ . '/../api/lib/page.php';
 require_once __DIR__ . '/../api/lib/app_balance.php';
 
+featureRequirePage('billing');
+
 $user = requireLoginPage();
+// 应用余额属于易支付收款模块，仅管理员账号创建的应用可用
+if (!isAdminUser($user)) featureNotFoundPage();
 $balance = appBalanceInfo((int)$user['id'], 30);
 
 $typeLabel = [
@@ -22,7 +26,7 @@ $typeLabel = [
 pageHead('应用余额', '<link rel="stylesheet" href="/css/user.css?v=20260817">');
 pageNav($user);
 echo '<div class="shell">';
-devSidebar('devbal');
+devSidebar('devbal', $user);
 contentOpen('应用余额', '所有应用收款汇总 · D+1 结算后可提现');
 ?>
     <!-- 余额卡片 -->

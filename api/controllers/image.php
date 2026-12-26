@@ -177,7 +177,11 @@ function imageMerchant(): array
 {
     static $c = null;
     if ($c === null) {
-        $st = db()->prepare("SELECT m.* FROM pay_merchants m JOIN apps a ON a.id = m.app_id WHERE a.name = '图床' AND m.status = 1 LIMIT 1");
+        $st = db()->prepare("SELECT m.* FROM pay_merchants m
+                             JOIN apps a ON a.id = m.app_id
+                             JOIN users u ON u.id = m.owner_id
+                             WHERE a.name = '图床' AND m.status = 1 AND u.status = 1 AND u.role = 'admin'
+                             LIMIT 1");
         $st->execute();
         $c = $st->fetch() ?: null;
     }

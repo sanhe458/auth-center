@@ -13,6 +13,8 @@ require_once __DIR__ . '/../api/lib/helpers.php';
 require_once __DIR__ . '/../api/lib/page.php';
 require_once __DIR__ . '/../api/lib/pay.php';
 
+featureRequirePage('billing');
+
 $me = currentUser();  // 可为 null（未登录）
 
 $tradeNo = trim($_GET['order_no'] ?? '');
@@ -21,6 +23,10 @@ if ($tradeNo) {
     $st = db()->prepare('SELECT * FROM pay_orders WHERE trade_no = ? LIMIT 1');
     $st->execute([$tradeNo]);
     $order = $st->fetch() ?: null;
+}
+// 普通用户应用不允许使用易支付：历史订单也按不存在处理
+if ($order && !payMerchant((string)$order['pid'])) {
+    featureNotFoundPage();
 }
 
 // 商家名称：订单 pid → 商户 → 关联应用 → 应用名

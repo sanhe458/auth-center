@@ -17,6 +17,7 @@
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/redis.php';
 require_once __DIR__ . '/helpers.php';
+require_once __DIR__ . '/scopes.php';
 
 /** 确保 RSA 密钥对存在（懒加载），返回 [私钥PEM, 公钥PEM, kid] */
 function oidcEnsureKeys(): array
@@ -92,6 +93,10 @@ function oidcClaims(array $u, string $aud, int $now, int $ttl): array
 function oidcDiscovery(): void
 {
     $base = APP_BASE;
+    $scopes = array_values(array_unique(array_merge(
+        ['openid', 'profile', 'email'],
+        array_keys(scopeDefs())
+    )));
     jsonOut([
         'issuer'                                => $base,
         'authorization_endpoint'                => $base . '/api/oauth/authorize',
@@ -102,7 +107,7 @@ function oidcDiscovery(): void
         'response_modes_supported'              => ['query'],
         'subject_types_supported'               => ['public'],
         'id_token_signing_alg_values_supported' => ['RS256'],
-        'scopes_supported'                      => ['openid', 'profile', 'email', 'basic', 'notify'],
+        'scopes_supported'                      => $scopes,
         'grant_types_supported'                 => ['authorization_code', 'refresh_token'],
         'token_endpoint_auth_methods_supported' => ['client_secret_post'],
         'claims_supported'                      => ['sub', 'iss', 'aud', 'exp', 'iat', 'auth_time',

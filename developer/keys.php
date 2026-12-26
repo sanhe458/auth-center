@@ -30,7 +30,7 @@ $keys = $st->fetchAll();
 pageHead('API 密钥', '<link rel="stylesheet" href="/css/user.css?v=20260817">');
 pageNav($user);
 echo '<div class="shell">';
-devSidebar('devkeys');
+devSidebar('devkeys', $user);
 contentOpen('API 密钥', '管理各应用的访问密钥');
 ?>
     <div style="display:flex; justify-content:flex-end; margin-bottom:16px;">

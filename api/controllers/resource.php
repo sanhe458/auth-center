@@ -6,6 +6,7 @@
 require_once __DIR__ . '/../lib/db.php';
 require_once __DIR__ . '/../lib/redis.php';
 require_once __DIR__ . '/../lib/helpers.php';
+require_once __DIR__ . '/../lib/scopes.php';
 
 /**
  * Bearer token 校验，返回 token 上下文
@@ -92,7 +93,7 @@ function authList(): void
             'id'         => (int)$r['id'],
             'app_name'   => $r['app_name'],
             'client_id'  => $r['client_id'],
-            'scopes'     => explode(',', $r['scopes']),
+            'scopes'     => scopeFilterEnabled(array_map('trim', explode(',', $r['scopes']))),
             'status'     => (int)$r['status'],
             'created_at' => $r['created_at'],
             'updated_at' => $r['updated_at'],

@@ -42,7 +42,7 @@ function appsList(): void
             'homepage'   => $r['homepage'],
             'status'     => (int)$r['status'],
             'status_text'=> ['开发中', '已上线', '已吊销'][(int)$r['status'] - 1] ?? '未知',
-            'scopes'     => array_column($sc->fetchAll(), 'scope'),
+            'scopes'     => scopeFilterEnabled(array_column($sc->fetchAll(), 'scope')),
             'created_at' => $r['created_at'],
             'updated_at' => $r['updated_at'],
         ];
@@ -156,7 +156,11 @@ function appsUpdate(): void
 
     $scopes = param('scopes');
     if (is_array($scopes)) {
-        $scopes = sanitizeScopes($scopes);
+        $old = db()->prepare('SELECT scope FROM app_scopes WHERE app_id = ?');
+        $old->execute([$app['id']]);
+        $oldScopes = array_column($old->fetchAll(), 'scope');
+        // 被功能开关隐藏的权限不因本次保存而丢失
+        $scopes = scopeMergeDisabled($scopes, $oldScopes);
         db()->prepare('DELETE FROM app_scopes WHERE app_id = ?')->execute([$app['id']]);
         $si = db()->prepare('INSERT INTO app_scopes (app_id, scope) VALUES (?,?)');
         foreach ($scopes as $s) $si->execute([$app['id'], $s]);

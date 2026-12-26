@@ -7,6 +7,7 @@ require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/lib/db.php';
 require_once __DIR__ . '/lib/redis.php';
 require_once __DIR__ . '/lib/helpers.php';
+require_once __DIR__ . '/lib/features.php';
 require_once __DIR__ . '/lib/oidc.php';
 require_once __DIR__ . '/controllers/oauth.php';
 require_once __DIR__ . '/controllers/user.php';
@@ -57,6 +58,9 @@ if (($seg[0] ?? '') === 'api') array_shift($seg);
 $controller = $seg[0] ?? '';
 $action     = $seg[1] ?? '';
 $method     = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+
+// 功能开关：关闭后对应接口按「路由不存在」返回 404
+featureApiGuard($controller, $action);
 
 // OIDC Discovery / JWKS（标准路径 /.well-known/...，无需登录）
 if ($controller === '.well-known') {

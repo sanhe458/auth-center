@@ -10,7 +10,6 @@ require_once __DIR__ . '/../api/lib/scopes.php';
 
 $user = requireLoginPage();
 $db = db();
-$scopeLabels = scopeLabels();
 
 $st = $db->prepare('SELECT z.id, z.app_id, z.scopes, z.updated_at, z.status,
                     a.name AS app_name, a.client_id, u.nickname, u.uid, u.avatar
@@ -24,7 +23,7 @@ $auths = $st->fetchAll();
 pageHead('收到的授权', '<link rel="stylesheet" href="/css/user.css?v=20260817">');
 pageNav($user);
 echo '<div class="shell">';
-devSidebar('devauths');
+devSidebar('devauths', $user);
 contentOpen('收到的授权', '其他用户对你有应用授权的情况');
 ?>
       <?php if (!$auths): ?>
@@ -42,7 +41,7 @@ contentOpen('收到的授权', '其他用户对你有应用授权的情况');
           <div class="auth-desc">授权给「<?= htmlspecialchars($z['app_name']) ?>」 · <?= substr($z['updated_at'], 0, 10) ?></div>
         </div>
         <div class="auth-actions">
-          <?php $sz = implode('、', array_filter(array_map(fn($s2) => $scopeLabels[$s2] ?? $s2, explode(',', $z['scopes'])))); ?>
+          <?php $sz = scopeLabelText(array_map('trim', explode(',', $z['scopes']))); ?>
           <span style="font-size:12px; opacity:.6; margin-right:2px;"><?= htmlspecialchars($sz) ?></span>
           <?php if ($active): ?><mdui-badge color="tertiary">已授权</mdui-badge><?php else: ?><mdui-badge>已撤回</mdui-badge><?php endif; ?>
         </div>

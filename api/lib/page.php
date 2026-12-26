@@ -5,6 +5,7 @@
  */
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/helpers.php';
+require_once __DIR__ . '/features.php';
 
 /** 当前登录用户（session），未登录返回 null */
 function currentUser(): ?array
@@ -92,7 +93,7 @@ function requireAdminPage(): array
     return $u;
 }
 
-/** 后台侧边栏（$active: dashboard/users/apps/auths/tokens） */
+/** 后台侧边栏（$active: dashboard/users/apps/auths/tokens/cards/merchants/settings/features） */
 function adminSidebar(string $active): void
 {
     $items = [
@@ -104,6 +105,7 @@ function adminSidebar(string $active): void
         'cards'     => ['充值卡密', 'card_membership--outlined', 'cards.php'],
         'merchants' => ['商户管理', 'storefront--outlined', 'merchants.php'],
         'settings'  => ['系统设置', 'settings--outlined', 'settings.php'],
+        'features'  => ['功能开关', 'tune--outlined', 'features.php'],
     ];
     echo '<div class="sidebar">';
     foreach ($items as $k => [$label, $icon, $href]) {
@@ -174,12 +176,12 @@ function pageSidebar(string $active): void
     $items = [
         'index'    => ['总览', 'dashboard--outlined', 'index.php'],
         'auth'     => ['授权管理', 'verified_user--outlined', 'auth.php'],
-        'wallet'   => ['我的余额', 'account_balance_wallet--outlined', 'wallet.php'],
-        'points'   => ['我的积分', 'stars--outlined', 'points.php'],
-        'images'   => ['我的图床', 'image--outlined', 'image.php'],
-        'bindings' => ['绑定渠道', 'link--outlined', 'bindings.php'],
-        'profile'  => ['个人设置', 'person--outlined', 'profile.php'],
     ];
+    if (featureEnabled('billing'))   $items['wallet']   = ['我的余额', 'account_balance_wallet--outlined', 'wallet.php'];
+    if (featureEnabled('points'))    $items['points']   = ['我的积分', 'stars--outlined', 'points.php'];
+    if (featureEnabled('image_host')) $items['images']  = ['我的图床', 'image--outlined', 'image.php'];
+    if (featureEnabled('third_party_login')) $items['bindings'] = ['绑定渠道', 'link--outlined', 'bindings.php'];
+    $items['profile'] = ['个人设置', 'person--outlined', 'profile.php'];
     echo '<div class="sidebar">';
     foreach ($items as $k => [$label, $icon, $href]) {
         $on = $k === $active ? ' on' : '';
@@ -210,16 +212,20 @@ function appStatusBadge(int $status): string
 }
 
 
-/** 开发者控制台侧边栏（$active: devindex/devapps/devkeys） */
-function devSidebar(string $active): void
+/** 开发者控制台侧边栏（$active: devindex/devapps/devauths/devkeys/devbal） */
+function devSidebar(string $active, ?array $user = null): void
 {
+    if ($user === null) $user = currentUser();
     $items = [
         'devindex' => ['开发总览', 'dashboard--outlined', 'index.php'],
         'devapps'  => ['我的应用', 'apps--outlined', 'apps.php'],
         'devauths' => ['收到的授权', 'verified_user--outlined', 'auths.php'],
         'devkeys'  => ['API 密钥', 'key--outlined', 'keys.php'],
-        'devbal'   => ['应用余额', 'savings--outlined', 'app-balance.php'],
     ];
+    // 应用余额来自易支付收款，仅管理员账号创建的应用拥有该模块
+    if (featureEnabled('billing') && isAdminUser($user)) {
+        $items['devbal'] = ['应用余额', 'savings--outlined', 'app-balance.php'];
+    }
     echo '<div class="sidebar">';
     foreach ($items as $k => [$label, $icon, $href]) {
         $on = $k === $active ? ' on' : '';

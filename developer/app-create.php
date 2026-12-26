@@ -50,7 +50,7 @@ $scopeDefs = scopeDefs();
 pageHead('创建应用', '<link rel="stylesheet" href="/css/user.css?v=20260817">');
 pageNav($user);
 echo '<div class="shell">';
-devSidebar('devapps');
+devSidebar('devapps', $user);
 ?>
 <div class="content">
     <div class="page-title">创建应用</div>

@@ -34,6 +34,8 @@ $st->execute([$auth['app_id']]);
 $appScopes = array_column($st->fetchAll(), 'scope');
 // 保证 basic 一定在应用权限里（应用都要 basic）
 if (!in_array('basic', $appScopes, true)) $appScopes[] = 'basic';
+// 被关闭功能对应的历史权限不展示、不可再授予
+$appScopes = scopeFilterEnabled($appScopes);
 
 $defs = scopeDefs();
 
@@ -43,7 +45,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'updat
     // 只保留应用申请过的权限；basic 必选且排最前
     $picked = array_values(array_unique(array_filter($picked, fn($s) => in_array($s, $appScopes, true))));
     if (!in_array('basic', $picked, true)) array_unshift($picked, 'basic');
-    $newScopes = implode(',', $picked);
+    // 保留被功能开关隐藏的历史权限，开关重新打开后恢复可用
+    $previousScopes = array_map('trim', explode(',', $auth['granted']));
+    $newScopes = implode(',', scopeMergeDisabled($picked, $previousScopes));
 
     $db->beginTransaction();
     try {
@@ -98,7 +102,7 @@ contentOpen('权限管理', '管理你对「' . htmlspecialchars($auth['app_name
         <input type="hidden" name="action" value="update">
         <input type="hidden" name="authorization_id" value="<?= (int)$authId ?>">
         <div class="sec-title" style="margin:0 0 10px;">授权权限</div>
-        <div style="font-size:12px; opacity:.55; margin-bottom:12px;">以下为该应用申请的全部权限，可自行勾选授予或收回；「查看基本信息」为必选。</div>
+        <div style="font-size:12px; opacity:.55; margin-bottom:12px;">以下为该应用当前可用的权限，可自行勾选授予或收回；「查看基本信息」为必选。</div>
         <?php foreach ($appScopes as $s): $label = $defs[$s] ?? [$s, '']; $isBasic = ($s === 'basic'); $checked = in_array($s, $granted, true); ?>
         <div class="scope-line" style="display:flex; align-items:center; gap:12px; padding:12px 14px; border:1px solid rgba(128,128,128,.15); border-radius:12px; margin-bottom:10px;">
           <input type="checkbox" name="scopes[]" value="<?= htmlspecialchars($s) ?>"

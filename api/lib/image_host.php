@@ -12,6 +12,7 @@
 
 require_once __DIR__ . '/../lib/db.php';
 require_once __DIR__ . '/../lib/helpers.php';
+require_once __DIR__ . '/../lib/features.php';
 
 /** 过期档位定义：key => [标签, 秒数(null=永久), 是否需解锁] */
 function imageTiers(): array
@@ -49,6 +50,10 @@ function imageResolveTier(?string $tierKey, int $userId): array
     }
     [$label, $seconds, $needUnlock] = $tiers[$tierKey];
     if ($needUnlock && !imageIsPermanent($userId)) {
+        // 余额与支付关闭时，付费档位等同于不存在，不暴露解锁/价格信息
+        if (!featureEnabled('billing')) {
+            throw new RuntimeException('无效的过期时间选项');
+        }
         throw new RuntimeException('该选项（' . $label . '）需解锁图床永久权限，10 元一次，终身有效');
     }
     return [$seconds, $tierKey];

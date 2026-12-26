@@ -8,7 +8,10 @@
  */
 require_once __DIR__ . '/api/lib/db.php';
 require_once __DIR__ . '/api/lib/helpers.php';
+require_once __DIR__ . '/api/lib/features.php';
 require_once __DIR__ . '/api/lib/pay.php';
+
+featureRequirePage('billing');
 
 $params = array_merge($_GET, $_POST);
 try {

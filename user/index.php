@@ -9,6 +9,9 @@ require_once __DIR__ . '/../api/lib/page.php';
 
 $user = requireLoginPage();
 $db = db();
+$billingOn = featureEnabled('billing');
+$pointsOn  = featureEnabled('points');
+$checkinOn = featureEnabled('checkin');
 
 // 常规用户统计：我授权的应用数、有效授权、收到的授权
 $st = $db->prepare('SELECT COUNT(*) c FROM authorizations WHERE user_id = ? AND status = 1');
@@ -29,32 +32,43 @@ $st->execute([$user['id']]);
 $myAuths = $st->fetchAll();
 
 // 余额
-$st = $db->prepare('SELECT balance FROM users WHERE id = ? LIMIT 1');
-$st->execute([$user['id']]);
-$balanceFen = (int)$st->fetch()['balance'];
+$balanceFen = 0;
+if ($billingOn) {
+    $st = $db->prepare('SELECT balance FROM users WHERE id = ? LIMIT 1');
+    $st->execute([$user['id']]);
+    $balanceFen = (int)$st->fetch()['balance'];
+}
 
 // 积分
-$st = $db->prepare('SELECT points FROM users WHERE id = ? LIMIT 1');
-$st->execute([$user['id']]);
-$points = (int)$st->fetch()['points'];
+$points = 0;
+if ($pointsOn) {
+    $st = $db->prepare('SELECT points FROM users WHERE id = ? LIMIT 1');
+    $st->execute([$user['id']]);
+    $points = (int)$st->fetch()['points'];
+}
 
 // 签到状态
-$today = date('Y-m-d');
-$st = $db->prepare('SELECT streak, points FROM checkins WHERE user_id = ? AND checkin_date = ? LIMIT 1');
-$st->execute([$user['id'], $today]);
-$todayCheckin = $st->fetch();
-$st = $db->prepare('SELECT checkin_date, streak FROM checkins WHERE user_id = ? ORDER BY id DESC LIMIT 1');
-$st->execute([$user['id']]);
-$lastCheckin = $st->fetch();
-$cCheckedIn = (bool)$todayCheckin;
+$cCheckedIn = false;
 $cStreak = 1;
-if ($cCheckedIn) {
-    $cStreak = (int)$todayCheckin['streak'];
-} elseif ($lastCheckin && $lastCheckin['checkin_date'] === date('Y-m-d', strtotime('-1 day'))) {
-    $cStreak = (int)$lastCheckin['streak'] + 1;
+$cNextAward = 10;
+if ($checkinOn) {
+    $today = date('Y-m-d');
+    $st = $db->prepare('SELECT streak, points FROM checkins WHERE user_id = ? AND checkin_date = ? LIMIT 1');
+    $st->execute([$user['id'], $today]);
+    $todayCheckin = $st->fetch();
+    $st = $db->prepare('SELECT checkin_date, streak FROM checkins WHERE user_id = ? ORDER BY id DESC LIMIT 1');
+    $st->execute([$user['id']]);
+    $lastCheckin = $st->fetch();
+
+    $cCheckedIn = (bool)$todayCheckin;
+    if ($cCheckedIn) {
+        $cStreak = (int)$todayCheckin['streak'];
+    } elseif ($lastCheckin && $lastCheckin['checkin_date'] === date('Y-m-d', strtotime('-1 day'))) {
+        $cStreak = (int)$lastCheckin['streak'] + 1; // 昨天签了，今天连续
+    }
+    $rewardMap = [1 => 10, 2 => 12, 3 => 14, 4 => 16, 5 => 18, 6 => 20, 7 => 30];
+    $cNextAward = $rewardMap[(($cStreak - 1) % 7) + 1];
 }
-$rewardMap = [1 => 10, 2 => 12, 3 => 14, 4 => 16, 5 => 18, 6 => 20, 7 => 30];
-$cNextAward = $rewardMap[(($cStreak - 1) % 7) + 1];
 
 pageHead('总览', '<link rel="stylesheet" href="/css/user.css?v=20260817">');
 pageNav($user);
@@ -68,16 +82,20 @@ contentOpen('总览', '欢迎回来，' . htmlspecialchars($user['nickname']) . 
         <div class="num"><?= $authCount ?></div>
         <div class="lbl">已授权应用</div>
       </mdui-card>
+      <?php if ($billingOn): ?>
       <mdui-card class="stat-card" variant="elevated">
         <mdui-icon class="ic" name="account_balance_wallet--outlined"></mdui-icon>
         <div class="num">¥ <?= number_format($balanceFen / 100, 2) ?></div>
         <div class="lbl">账户余额 · <a href="wallet.php" style="color:inherit;">去充值</a></div>
       </mdui-card>
+      <?php endif; ?>
+      <?php if ($pointsOn): ?>
       <mdui-card class="stat-card" variant="elevated">
         <mdui-icon class="ic" name="stars--outlined"></mdui-icon>
-        <div class="num"><?= number_format($points) ?></div>
+        <div class="num" id="stat-points"><?= number_format($points) ?></div>
         <div class="lbl">我的积分 · <a href="points.php" style="color:inherit;">明细</a></div>
       </mdui-card>
+      <?php endif; ?>
       <mdui-card class="stat-card" variant="elevated">
         <mdui-icon class="ic" name="history--outlined"></mdui-icon>
         <div class="num"><?= $revokedCount ?></div>
@@ -95,6 +113,7 @@ contentOpen('总览', '欢迎回来，' . htmlspecialchars($user['nickname']) . 
       </mdui-card>
     </div>
 
+    <?php if ($checkinOn): ?>
     <!-- 签到卡片 -->
     <mdui-card variant="elevated" style="border-radius:16px; padding:16px 20px; margin-top:20px; background:linear-gradient(135deg,#1a237e,#311b92); color:#fff;">
       <div style="display:flex; align-items:center; gap:16px; flex-wrap:wrap;">
@@ -117,6 +136,7 @@ contentOpen('总览', '欢迎回来，' . htmlspecialchars($user['nickname']) . 
       </div>
       <div id="ckMsg" style="margin-top:8px; font-size:12px; opacity:.7;"></div>
     </mdui-card>
+    <?php endif; ?>
 
     <div style="display:flex; gap:16px; margin-top:20px; flex-wrap:wrap;">
       <mdui-button variant="filled" icon="verified_user--outlined" onclick="location.href='auth.php'">管理授权</mdui-button>
@@ -144,10 +164,11 @@ contentClose();
 echo '</div>';
 pageFoot();
 ?>
+<?php if ($checkinOn): ?>
 <script>
 const btn = document.getElementById('btnCheckin');
 const msg = document.getElementById('ckMsg');
-const ptsCard = document.querySelector('.stat-card:nth-child(3) .num');
+const ptsCard = document.getElementById('stat-points');
 
 btn?.addEventListener('click', async () => {
   if (btn.disabled) return;
@@ -179,4 +200,5 @@ btn?.addEventListener('click', async () => {
     btn.innerHTML = '立即签到';
   }
 });
-</script> ?>
+</script>
+<?php endif; ?>

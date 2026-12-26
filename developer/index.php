@@ -44,7 +44,7 @@ $activities = array_slice($activities, 0, 6);
 pageHead('开发总览', '<link rel="stylesheet" href="/css/user.css?v=20260817">');
 pageNav($user);
 echo '<div class="shell">';
-devSidebar('devindex');
+devSidebar('devindex', $user);
 contentOpen('开发者控制台', '管理你的应用、密钥与 API 接入');
 ?>
     <div class="stat-grid">

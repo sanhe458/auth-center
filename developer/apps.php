@@ -26,7 +26,7 @@ $icons = ['movie--outlined', 'record_voice_over--outlined', 'smart_toy--outlined
 pageHead('我的应用', '<link rel="stylesheet" href="/css/user.css?v=20260817">');
 pageNav($user);
 echo '<div class="shell">';
-devSidebar('devapps');
+devSidebar('devapps', $user);
 contentOpen('我的应用', '管理接入 Auth Center 的应用');
 ?>
     <div style="display:flex; justify-content:flex-end; margin-bottom:16px;">

@@ -10,8 +10,11 @@ require_once __DIR__ . '/../api/lib/helpers.php';
 require_once __DIR__ . '/../api/lib/page.php';
 require_once __DIR__ . '/../api/lib/image_host.php';
 
+featureRequirePage('image_host');
+
 $user = requireLoginPage();
 $permanent = imageIsPermanent((int)$user['id']);
+$billingOn = featureEnabled('billing');
 
 // 我的图片
 $db = db();
@@ -26,7 +29,7 @@ pageSidebar('images');
 contentOpen('我的图床', '上传图片 · 可选过期时间');
 ?>
 
-<?php if ($permanent): ?>
+<?php if ($permanent && $billingOn): ?>
   <mdui-card style="border-radius:14px;background:rgba(82,196,26,.12);color:#52c41a;padding:14px 18px;margin-bottom:16px;font-size:14px;border:1px solid rgba(82,196,26,.3);">
     ✅ 已解锁 <b>永久图床</b>（¥10 一次，终身有效）——可上传 90天/180天/永久 的图片
   </mdui-card>
@@ -78,27 +81,32 @@ pageFoot();
 ?>
 
 <!-- ============ 上传逻辑 + 档位渲染 ============ -->
-<?php if ($permanent): ?>
-<script>
-// 已解锁：全部档位可选
-const TIERS = [
-  ['1d','1 天',false], ['7d','7 天',false], ['30d','30 天',false],
-  ['90d','90 天',false], ['180d','180 天',false], ['forever','永久',false]
+<?php
+$tiers = [
+    ['1d', '1 天', false],
+    ['7d', '7 天', false],
+    ['30d', '30 天', false],
+    ['90d', '90 天', false],
+    ['180d', '180 天', false],
+    ['forever', '永久', false],
 ];
-</script>
-<?php else: ?>
-<script>
-// 未解锁：90/180/永久 锁定
-const TIERS = [
-  ['1d','1 天',false], ['7d','7 天',false], ['30d','30 天',false],
-  ['90d','90 天',true], ['180d','180 天',true], ['forever','永久',true]
-];
-</script>
-<?php endif; ?>
+if (!$permanent) {
+    if ($billingOn) {
+        // 支付功能开启时才展示付费解锁档位
+        $tiers[3][2] = true;
+        $tiers[4][2] = true;
+        $tiers[5][2] = true;
+    } else {
+        // 支付功能关闭：只保留免费档位，不出现任何解锁/价格痕迹
+        $tiers = array_slice($tiers, 0, 3);
+    }
+}
+?>
 <script>
 let selectedTier = '';
-const TIER_PERMANENT = <?= $permanent ? 'true' : 'false' ?>;
+const TIERS = <?= json_encode($tiers, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
 
+<?php if ($billingOn): ?>
 function renderTiers() {
   const box = document.getElementById('tierOpts');
   box.innerHTML = '';
@@ -116,12 +124,32 @@ function renderTiers() {
       selectedTier = key;
       box.querySelectorAll('mdui-button').forEach(x => x.style.borderColor = '');
       b.style.borderColor = 'rgb(var(--mdui-color-primary))';
-      document.getElementById('tierHint').textContent = '已选：' + label + (selectedTier==='forever'?'（永久）':'');
+      document.getElementById('tierHint').textContent = '已选：' + label;
     };
     box.appendChild(b);
   });
 }
+<?php else: ?>
+function renderTiers() {
+  const box = document.getElementById('tierOpts');
+  box.innerHTML = '';
+  TIERS.forEach(([key,label]) => {
+    const b = document.createElement('mdui-button');
+    b.variant = 'outlined';
+    b.style = '--mdui-button-font-size:13px;';
+    b.textContent = label;
+    b.onclick = () => {
+      selectedTier = key;
+      box.querySelectorAll('mdui-button').forEach(x => x.style.borderColor = '');
+      b.style.borderColor = 'rgb(var(--mdui-color-primary))';
+      document.getElementById('tierHint').textContent = '已选：' + label;
+    };
+    box.appendChild(b);
+  });
+}
+<?php endif; ?>
 
+<?php if ($billingOn): ?>
 async function startUnlock() {
   if (confirm('90天/180天/永久 需 10 元解锁（一次付费终身有效）。去解锁？')) {
     const t = toast.loading('正在创建解锁订单...');
@@ -161,6 +189,7 @@ function pollUnlock(orderNo) {
     } catch(e) {}
   }, 3000);
 }
+<?php endif; ?>
 
 function copyUrl(btn, url) {
   copyText(btn, url);

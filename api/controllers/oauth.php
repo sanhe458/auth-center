@@ -25,6 +25,15 @@ function oauthAuthorize(): void
         fn($s) => in_array($s, ['openid', 'profile', 'email'], true) ? 'basic' : $s,
         preg_split('/[\s,]+/', $scope)
     )))));
+    // 被功能开关关闭的权限等同不存在：客户端仍携带该 scope 时直接忽略，不阻断登录
+    $disabledScopes = scopeDisabledKeys();
+    if ($disabledScopes) {
+        $scopeList = array_values(array_filter(
+            explode(',', $scope),
+            fn($s) => $s !== '' && !in_array($s, $disabledScopes, true)
+        ));
+        $scope = implode(',', $scopeList);
+    }
     $state        = param('state', '');
 
     // 安全：client_id / redirect_uri 未通过校验前，绝不 302 到外部地址（防开放重定向）
@@ -56,7 +65,8 @@ function oauthAuthorize(): void
     // 校验 scope 是否在应用权限内（OIDC 标准 scope 映射为 basic，不要求应用显式申请）
     $st = db()->prepare('SELECT scope FROM app_scopes WHERE app_id = ?');
     $st->execute([$app['id']]);
-    $allowed = array_column($st->fetchAll(), 'scope');
+    // 只认可当前仍启用的权限：被关闭功能对应的历史 scope 视同不存在
+    $allowed = scopeFilterEnabled(array_column($st->fetchAll(), 'scope'));
     if (!in_array('basic', $allowed)) $allowed[] = 'basic';
     // scope 已在入口归一化（openid/profile/email → basic），这里做最终白名单校验
     $requested = array_filter(array_map('trim', explode(',', $scope)));
@@ -220,12 +230,20 @@ function oauthConsent(): void
     // 与应用申请的范围取交集，并保证 basic 兜底
     $requested = array_filter(array_map('trim', explode(',', $ctx['scope'] ?? '')));
     $picked    = (array)param('scopes', []);
-    $picked    = array_values(array_unique(array_filter($picked, fn($s) => in_array($s, $requested, true))));
+    $activeScopes = scopeAllowed();
+    $picked    = array_values(array_unique(array_filter(
+        $picked,
+        fn($s) => in_array($s, $requested, true) && in_array($s, $activeScopes, true)
+    )));
     // basic 必选，且保证排在最前
     if (!in_array('basic', $picked, true)) {
         array_unshift($picked, 'basic');
     }
-    $grantScope = implode(',', $picked);
+    // 保留被功能开关隐藏的历史权限，避免开关切换导致用户原有授权丢失
+    $prevSt = db()->prepare('SELECT scopes FROM authorizations WHERE user_id = ? AND app_id = ? LIMIT 1');
+    $prevSt->execute([$ctx['user_id'], $ctx['app_id']]);
+    $prevScopes = array_filter(array_map('trim', explode(',', (string)$prevSt->fetchColumn())));
+    $grantScope = implode(',', scopeMergeDisabled($picked, $prevScopes));
 
     // 写入授权关系（UPSERT），存用户最终同意的权限
     $db = db();
@@ -337,6 +355,7 @@ function issueTokens(array $app, int $userId, string $scope): void
 {
     $access  = randToken(32);
     $refresh = randToken(40);
+    $visibleScope = implode(',', scopeFilterEnabled(array_map('trim', explode(',', $scope))));
     $db = db();
     $st = $db->prepare('INSERT INTO oauth_tokens
         (access_token_hash, refresh_token_hash, user_id, app_id, scopes, access_expires_at, refresh_expires_at)
@@ -358,7 +377,8 @@ function issueTokens(array $app, int $userId, string $scope): void
         'token_type'    => 'Bearer',
         'expires_in'    => ACCESS_TOKEN_TTL,
         'refresh_token' => $refresh,
-        'scope'         => $scope,
+        // 只回显当前启用的权限；被关闭功能对应的历史 scope 不在客户端响应里出现
+        'scope'         => $visibleScope,
     ];
     if (function_exists('oidcSignJwt')) {
         $out['id_token'] = oidcSignJwt(oidcClaims($u, $app['client_id'], time(), ACCESS_TOKEN_TTL));

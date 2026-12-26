@@ -10,6 +10,7 @@ require_once __DIR__ . '/ajcaptcha/vendor/autoload.php';
 
 // 已登录 → 直接进控制台（next 安全校验，防 open redirect）
 $me = currentUser();
+$thirdPartyOn = featureEnabled('third_party_login');
 if ($me) {
     $next = $_GET['next'] ?? '';
     $safe = false;
@@ -105,16 +106,19 @@ pageHead('登录', '<link rel="stylesheet" href="/lib/captcha.css?v=' . (filemti
               echo '<mdui-alert severity="error" icon="error--outlined" style="margin-bottom:14px;">' . htmlspecialchars($error) . '</mdui-alert>';
           }
           $ghErr = $_GET['error'] ?? '';
-          $ghMsg = [
-              'github_denied' => '已取消 GitHub 授权',
-              'github_no_code' => 'GitHub 授权失败（缺少授权码）',
-              'github_token_failed' => 'GitHub 登录失败（获取令牌失败）',
-              'github_user_failed' => 'GitHub 登录失败（获取用户信息失败）',
-              'rainbow_no_code' => '第三方授权失败（缺少授权码）',
-              'rainbow_state' => '第三方登录会话已失效，请重新尝试',
-              'rainbow_failed' => '第三方登录失败',
-              'account_disabled' => '该账号已被禁用',
-          ][$ghErr] ?? '';
+          $ghMsgMap = ['account_disabled' => '该账号已被禁用'];
+          if ($thirdPartyOn) {
+              $ghMsgMap += [
+                  'github_denied' => '已取消 GitHub 授权',
+                  'github_no_code' => 'GitHub 授权失败（缺少授权码）',
+                  'github_token_failed' => 'GitHub 登录失败（获取令牌失败）',
+                  'github_user_failed' => 'GitHub 登录失败（获取用户信息失败）',
+                  'rainbow_no_code' => '第三方授权失败（缺少授权码）',
+                  'rainbow_state' => '第三方登录会话已失效，请重新尝试',
+                  'rainbow_failed' => '第三方登录失败',
+              ];
+          }
+          $ghMsg = $ghMsgMap[$ghErr] ?? '';
           if ($ghMsg) {
               echo '<mdui-alert severity="error" icon="error--outlined" style="margin-bottom:14px;">' . $ghMsg . '</mdui-alert>';
           }
@@ -133,6 +137,7 @@ pageHead('登录', '<link rel="stylesheet" href="/lib/captcha.css?v=' . (filemti
             <div id="captchaSlider" style="margin:2px 0 14px;"></div>
             <mdui-button variant="filled" icon="login" full-width type="submit">登 录</mdui-button>
           </form>
+          <?php if ($thirdPartyOn): ?>
           <div class="divider">其他登录方式</div>
           <div class="socials2">
             <a class="social-btn" href="/api/oauth/rainbow?type=wx" style="--c:07c160">
@@ -148,6 +153,7 @@ pageHead('登录', '<link rel="stylesheet" href="/lib/captcha.css?v=' . (filemti
               <img src="/icons/gitee.png">
             </a>
           </div>
+          <?php endif; ?>
           <div style="text-align:center; margin-top:18px;">
             <mdui-button variant="text" onclick="location.href='register.php<?= $next ? '?next=' . $next : '' ?>'">还没有账号？立即注册</mdui-button>
           </div>

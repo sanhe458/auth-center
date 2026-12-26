@@ -45,7 +45,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 pageHead('生成密钥', '<link rel="stylesheet" href="/css/user.css?v=20260817">');
 pageNav($user);
 echo '<div class="shell">';
-devSidebar('devkeys');
+devSidebar('devkeys', $user);
 ?>
 <div class="content">
     <div class="page-title">生成密钥</div>

@@ -8,6 +8,7 @@ require_once __DIR__ . '/../api/lib/page.php';
 
 $user = requireLoginPage();
 $db = db();
+$imageHostOn = featureEnabled('image_host');
 
 $msg = '';
 $err = '';
@@ -70,6 +71,7 @@ pageSidebar('profile');
       </div>
     </mdui-card>
 
+    <?php if ($imageHostOn): ?>
     <!-- 头像设置 -->
     <mdui-card class="form-card" variant="elevated">
       <div class="sec-title" style="margin:0 0 16px;">头像</div>
@@ -89,6 +91,7 @@ pageSidebar('profile');
         </div>
       </div>
     </mdui-card>
+    <?php endif; ?>
 
     <!-- 修改昵称 -->
     <form method="POST">
@@ -128,6 +131,7 @@ pageSidebar('profile');
       </form>
     </div>
 </div>
+<?php if ($imageHostOn): ?>
 <script>
 // 头像上传（带浏览器端压缩）
 let selected = null;      // 当前选中的文件（可能已压缩），全局供 uploadAvatar 使用
@@ -254,6 +258,7 @@ function removeAvatar() {
     .then(({ ok, d }) => { if (ok) location.reload(); else toast.error(d.error || d.message || '未知错误'); });
 }
 </script>
+<?php endif; ?>
 
 <?php
 echo '</div>';

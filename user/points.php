@@ -7,33 +7,40 @@ require_once __DIR__ . '/../api/lib/db.php';
 require_once __DIR__ . '/../api/lib/helpers.php';
 require_once __DIR__ . '/../api/lib/page.php';
 
+featureRequirePage('points');
+
 $user = requireLoginPage();
 $db = db();
+$checkinOn = featureEnabled('checkin');
 
 // 查询积分
 $st = $db->prepare('SELECT points FROM users WHERE id = ? LIMIT 1');
 $st->execute([$user['id']]);
 $points = (int)$st->fetch()['points'];
 
-// 签到状态（服务端预渲染）
-$today = date('Y-m-d');
-$st = $db->prepare('SELECT streak, points FROM checkins WHERE user_id = ? AND checkin_date = ? LIMIT 1');
-$st->execute([$user['id'], $today]);
-$todayCheckin = $st->fetch();
-$st = $db->prepare('SELECT checkin_date, streak FROM checkins WHERE user_id = ? ORDER BY id DESC LIMIT 1');
-$st->execute([$user['id']]);
-$lastCheckin = $st->fetch();
-
-$checkedIn = (bool)$todayCheckin;
+// 签到状态（服务端预渲染；功能关闭时不查询、不渲染）
+$checkedIn = false;
 $streak = 1;
-if ($checkedIn) {
-    $streak = (int)$todayCheckin['streak'];
-} elseif ($lastCheckin && $lastCheckin['checkin_date'] === date('Y-m-d', strtotime('-1 day'))) {
-    $streak = (int)$lastCheckin['streak'] + 1; // 昨天签了，今天连续
+$nextAward = 10;
+if ($checkinOn) {
+    $today = date('Y-m-d');
+    $st = $db->prepare('SELECT streak, points FROM checkins WHERE user_id = ? AND checkin_date = ? LIMIT 1');
+    $st->execute([$user['id'], $today]);
+    $todayCheckin = $st->fetch();
+    $st = $db->prepare('SELECT checkin_date, streak FROM checkins WHERE user_id = ? ORDER BY id DESC LIMIT 1');
+    $st->execute([$user['id']]);
+    $lastCheckin = $st->fetch();
+
+    $checkedIn = (bool)$todayCheckin;
+    if ($checkedIn) {
+        $streak = (int)$todayCheckin['streak'];
+    } elseif ($lastCheckin && $lastCheckin['checkin_date'] === date('Y-m-d', strtotime('-1 day'))) {
+        $streak = (int)$lastCheckin['streak'] + 1; // 昨天签了，今天连续
+    }
+    // 7 天循环奖励（与后端 checkinReward 一致）
+    $rewardMap = [1 => 10, 2 => 12, 3 => 14, 4 => 16, 5 => 18, 6 => 20, 7 => 30];
+    $nextAward = $rewardMap[(($streak - 1) % 7) + 1];
 }
-// 7 天循环奖励（与后端 checkinReward 一致）
-$rewardMap = [1 => 10, 2 => 12, 3 => 14, 4 => 16, 5 => 18, 6 => 20, 7 => 30];
-$nextAward = $rewardMap[(($streak - 1) % 7) + 1];
 
 // 最近流水
 $st = $db->prepare('SELECT type, amount, points_after, reference, remark, created_at FROM points_transactions WHERE user_id = ? ORDER BY id DESC LIMIT 10');
@@ -60,6 +67,7 @@ contentOpen('我的积分', '积分明细与变动记录');
       <div style="font-size:12px; opacity:.75;">积分不可提现 · 可用于平台内兑换或活动</div>
     </mdui-card>
 
+    <?php if ($checkinOn): ?>
     <!-- 签到卡片 -->
     <div class="sec-title" style="margin:22px 0 12px;">每日签到</div>
     <mdui-card variant="elevated" style="border-radius:16px; padding:20px;">
@@ -84,6 +92,7 @@ contentOpen('我的积分', '积分明细与变动记录');
       </div>
       <div id="ckMsg" style="margin-top:12px; font-size:13px; opacity:.7;"></div>
     </mdui-card>
+    <?php endif; ?>
 
     <!-- 流水 -->
     <div class="sec-title" style="margin:22px 0 12px;">最近流水</div>
@@ -113,6 +122,7 @@ contentClose();
 echo '</div>';
 pageFoot();
 ?>
+<?php if ($checkinOn): ?>
 <script>
 const btn = document.getElementById('btnCheckin');
 const msg = document.getElementById('ckMsg');
@@ -152,3 +162,4 @@ btn?.addEventListener('click', async () => {
   }
 });
 </script>
+<?php endif; ?>

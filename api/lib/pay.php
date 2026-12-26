@@ -46,10 +46,14 @@ function payVerify(array $params, string $key): bool
  * 2. 商户
  * ============================================================ */
 
-/** 按 pid 查商户（启用态） */
+/** 按 pid 查可用商户（启用态 + 归属管理员账号；普通用户创建的应用不能使用易支付） */
 function payMerchant(string $pid): ?array
 {
-    $st = db()->prepare('SELECT * FROM pay_merchants WHERE pid = ? AND status = 1 LIMIT 1');
+    $st = db()->prepare("SELECT m.* FROM pay_merchants m
+                         LEFT JOIN users u ON u.id = m.owner_id
+                         WHERE m.pid = ? AND m.status = 1
+                           AND (m.owner_id IS NULL OR (u.status = 1 AND u.role = 'admin'))
+                         LIMIT 1");
     $st->execute([$pid]);
     $m = $st->fetch();
     return $m ?: null;
@@ -224,6 +228,7 @@ function payOrderPay(int $payerUserId, string $tradeNo): array
         // 商户归属用户
         $ownerId = payMerchantOwner($pid);
         if (!$ownerId) throw new PayException('商户未绑定归属用户');
+        if (!payMerchant($pid)) throw new PayException('商户不存在或已禁用');
 
         // 扣付款人余额（消费）
         $afterPayer = balanceChangeInTxn($payerUserId, 'consume', -$amountFen, $order['out_trade_no'] ?: $tradeNo, '余额支付 ' . ($order['name'] ?: '商户收款'));
@@ -407,6 +412,8 @@ function payEpayHandleNotify(array $params): bool
         if (!$order) { $db->rollBack(); return false; }
         if ((int)$order['status'] === 1) { $db->rollBack(); return true; } // 幂等
         if ((int)$order['status'] === 2) { $db->rollBack(); return false; }
+        // 非管理员账号的应用不再允许易支付收款
+        if (!payMerchant((string)$order['pid'])) { $db->rollBack(); return false; }
 
         $db->prepare('UPDATE pay_orders SET status = 1, paid_at = NOW(), type = ? WHERE trade_no = ?')
             ->execute([$type ?: 'alipay', $tradeNo]);

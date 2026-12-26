@@ -46,10 +46,11 @@ function payStatus(): void
     $tradeNo = trim(param('order_no', ''));
     if (!$tradeNo) fail(42103, '缺少订单号', 400);
 
-    $st = db()->prepare('SELECT trade_no, amount_fen, status, paid_at FROM pay_orders WHERE trade_no = ? LIMIT 1');
+    $st = db()->prepare('SELECT trade_no, pid, amount_fen, status, paid_at FROM pay_orders WHERE trade_no = ? LIMIT 1');
     $st->execute([$tradeNo]);
     $o = $st->fetch();
-    if (!$o) fail(42104, '订单不存在', 404);
+    // 非管理员应用的历史订单按不存在处理，不暴露其易支付模块
+    if (!$o || !payMerchant((string)$o['pid'])) fail(42104, '订单不存在', 404);
 
     ok([
         'order_no'    => $o['trade_no'],
@@ -83,6 +84,7 @@ function payChannel(): void
     $st->execute([$tradeNo]);
     $order = $st->fetch();
     if (!$order) fail(42104, '订单不存在', 404);
+    if (!payMerchant((string)$order['pid'])) fail(42104, '订单不存在', 404);
     if ((int)$order['status'] === 1) fail(42106, '订单已支付', 400);
     if ((int)$order['status'] === 2) fail(42107, '订单已关闭', 400);
 

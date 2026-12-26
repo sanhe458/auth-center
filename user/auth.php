@@ -32,8 +32,6 @@ $st = $db->prepare('SELECT z.*, a.name AS app_name, a.client_id, a.description F
 $st->execute([$user['id']]);
 $myAuths = $st->fetchAll();
 
-$scopeLabels = scopeLabels();
-
 pageHead('授权管理', '<link rel="stylesheet" href="/css/user.css?v=20260817">');
 pageNav($user);
 echo '<div class="shell">';
@@ -57,7 +55,7 @@ contentOpen('授权管理', '查看和管理你与应用之间的授权关系');
         </div>
         <div class="auth-actions">
           <?php if ($active): ?>
-          <?php $sz = implode('、', array_filter(array_map(fn($s2) => $scopeLabels[$s2] ?? $s2, explode(',', $z['scopes'])))); ?>
+          <?php $sz = scopeLabelText(array_map('trim', explode(',', $z['scopes']))); ?>
           <mdui-badge color="tertiary">已授权<?= $sz ? ' · ' . htmlspecialchars($sz) : '' ?></mdui-badge>
           <mdui-button variant="text" icon="edit--outlined" onclick="location.href='auth-edit.php?id=<?= (int)$z['id'] ?>'">权限</mdui-button>
           <form method="POST" style="display:inline;" onsubmit="return confirm('确定撤回对「<?= htmlspecialchars($z['app_name']) ?>」的授权吗？');">
