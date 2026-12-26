@@ -149,6 +149,28 @@ function pageFoot(string $extraJs = ''): void
 {
     echo '<script src="/lib/mdui.global.js?v=' . (filemtime(__DIR__ . '/../../lib/mdui.global.js') ?: 1) . '"></script>';
     if ($extraJs) echo $extraJs;
+    echo <<<'HTML'
+<script>
+(function () {
+  function alertsAsToast() {
+    if (!window.toast) return;
+    var nodes = document.querySelectorAll('mdui-alert');
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      var text = (el.textContent || '').trim().replace(/^[✅❌]\s*/, '');
+      if (!text) { el.remove(); continue; }
+      var sev = (el.getAttribute('severity') || 'info').toLowerCase();
+      var fn = toast[sev] || toast.info;
+      var title = sev === 'error' ? '操作失败' : (sev === 'success' ? '操作成功' : (sev === 'warning' ? '请注意' : '提示'));
+      fn(title, text, 4500);
+      el.remove();
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', alertsAsToast);
+  else alertsAsToast();
+})();
+</script>
+HTML;
     echo '</body></html>';
 }
 

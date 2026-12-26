@@ -220,6 +220,7 @@ async function pollStatus() {
     if (d.paid) {
       clearInterval(pollTimer); pollTimer = null;
       qrWait.textContent = '✅ 支付成功';
+      toast.success('支付成功', '订单已支付');
       setTimeout(() => {
         hideQr();
         if (PAID_RETURN_URL) location.href = PAID_RETURN_URL;
@@ -244,12 +245,14 @@ document.getElementById('btnPay').addEventListener('click', async () => {
     const d = await r.json();
     if (!r.ok) {
       btn.textContent = '支付失败';
-      hint.textContent = d.error || '未知错误';
+      hint.textContent = '';
+      toast.error('支付失败', d.error || '未知错误');
       setTimeout(()=>{ btn.disabled=false; btn.textContent='立即支付'; }, 2000);
       return;
     }
     if (channel === 'balance') {
       btn.textContent = '✅ 支付成功';
+      toast.success('支付成功', '正在返回…');
       setTimeout(() => {
         if (PAID_RETURN_URL) location.href = PAID_RETURN_URL;
         else location.reload();
@@ -264,14 +267,16 @@ document.getElementById('btnPay').addEventListener('click', async () => {
         setTimeout(() => { location.href = d.payurl; }, 500);
       } else {
         btn.textContent = '支付失败';
-        hint.textContent = '未获取到支付链接';
+        hint.textContent = '';
+        toast.error('支付失败', '未获取到支付链接');
         setTimeout(()=>{ btn.disabled=false; btn.textContent='立即支付'; }, 2000);
       }
     }
   } catch(e) {
     btn.textContent = '立即支付';
     btn.disabled = false;
-    hint.textContent = '网络错误：' + e.message;
+    hint.textContent = '';
+    toast.error('网络错误', e.message);
   }
 });
 </script>

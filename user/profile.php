@@ -190,7 +190,7 @@ let original = null;      // 原始文件（用于对比）
     original = file;
 
     const ok = /^image\/(jpeg|png|gif|webp)$/.test(file.type);
-    if (!ok) { status.textContent = '格式不支持，仅 JPG/PNG/GIF/WebP'; uploadBtn.disabled = true; return; }
+    if (!ok) { status.textContent = ''; toast.warning('格式不支持', '仅支持 JPG/PNG/GIF/WebP'); uploadBtn.disabled = true; return; }
 
     // GIF 不压缩（保持动图），其他超 2MB 就压缩
     if (file.size > MAX_BYTES && file.type !== 'image/gif') {
@@ -200,20 +200,24 @@ let original = null;      // 原始文件（用于对比）
         const { blob } = await compressImage(file, MAX_BYTES, MAX_DIM);
         selected = new File([blob], 'avatar_compressed.jpg', { type: blob.type });
         uploadBtn.disabled = false;
-        status.textContent = '✅ 已压缩：' + Math.round(selected.size / 1024) + 'KB（原 ' + Math.round(file.size / 1024) + 'KB）';
+        status.textContent = '';
+        toast.info('图片已压缩', Math.round(selected.size / 1024) + 'KB（原 ' + Math.round(file.size / 1024) + 'KB）');
       } catch (e) {
-        status.textContent = '压缩失败：' + e.message;
+        status.textContent = '';
+        toast.error('压缩失败', e.message);
         uploadBtn.disabled = true;
         return;
       }
     } else if (file.size > MAX_BYTES) {
-      status.textContent = 'GIF 超过 2MB，不支持压缩动图';
+      status.textContent = '';
+      toast.warning('图片过大', 'GIF 超过 2MB，不支持压缩动图');
       uploadBtn.disabled = true;
       return;
     } else {
       selected = file;
       uploadBtn.disabled = false;
-      status.textContent = '已选择：' + file.name + '（' + Math.round(file.size / 1024) + 'KB）';
+      status.textContent = '';
+      toast.info('已选择图片', file.name + ' · ' + Math.round(file.size / 1024) + 'KB');
     }
 
     // 预览
@@ -232,7 +236,7 @@ let original = null;      // 原始文件（用于对比）
 function uploadAvatar() {
   const status = document.getElementById('avatar-status');
   const uploadBtn = document.getElementById('avatar-upload-btn');
-  if (!selected) { status.textContent = '请先选择图片'; return; }
+  if (!selected) { toast.warning('请先选择图片'); return; }
   const fd = new FormData();
   fd.append('avatar', selected);
   uploadBtn.disabled = true;
@@ -241,14 +245,16 @@ function uploadAvatar() {
     .then(async r => ({ ok: r.ok, d: await r.json() }))
     .then(({ ok, d }) => {
       if (ok) {
-        status.textContent = '✅ 头像上传成功';
+        status.textContent = '';
+        toast.success('头像已上传', '即将刷新页面');
         setTimeout(() => location.reload(), 800);
       } else {
-        status.textContent = '上传失败：' + (d.error || d.message || '未知错误');
+        status.textContent = '';
+        toast.error('上传失败', d.error || d.message || '未知错误');
         uploadBtn.disabled = false;
       }
     })
-    .catch(() => { status.textContent = '网络错误，请重试'; uploadBtn.disabled = false; });
+    .catch(() => { status.textContent = ''; toast.error('网络错误', '请重试'); uploadBtn.disabled = false; });
 }
 
 function removeAvatar() {

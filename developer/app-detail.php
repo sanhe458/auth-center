@@ -330,16 +330,17 @@ devSidebar('devapps', $user);
     const file = input.files[0];
     if (!file) return;
     const ok = /^image\/(jpeg|png|gif|webp)$/.test(file.type);
-    if (!ok) { status.textContent = '格式不支持，仅 JPG/PNG/GIF/WebP'; return; }
+    if (!ok) { status.textContent = ''; toast.warning('格式不支持', '仅支持 JPG/PNG/GIF/WebP'); return; }
     let selected = file;
     if (file.size > MAX_BYTES && file.type !== 'image/gif') {
       status.textContent = '图片超过 2MB，正在压缩…';
       try {
         const { blob } = await compressImage(file, MAX_BYTES, MAX_DIM);
         selected = new File([blob], 'icon.jpg', { type: blob.type });
-      } catch (e) { status.textContent = '压缩失败：' + e.message; return; }
+      } catch (e) { status.textContent = ''; toast.error('压缩失败', e.message); return; }
     } else if (file.size > MAX_BYTES) {
-      status.textContent = 'GIF 超过 2MB，请换图';
+      status.textContent = '';
+      toast.warning('图片过大', 'GIF 超过 2MB，请换图');
       return;
     }
     status.textContent = '上传中…';
@@ -351,11 +352,13 @@ devSidebar('devapps', $user);
       const d = await r.json();
       if (r.ok && d.icon) {
         avatar.innerHTML = '<img src="' + d.icon + '" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:18px;">';
-        status.textContent = '✅ 头像已更新';
+        status.textContent = '';
+        toast.success('图标已更新');
       } else {
-        status.textContent = '上传失败：' + (d.error || d.message || '未知错误');
+        status.textContent = '';
+        toast.error('上传失败', d.error || d.message || '未知错误');
       }
-    } catch (e) { status.textContent = '网络错误：' + e.message; }
+    } catch (e) { status.textContent = ''; toast.error('网络错误', e.message); }
   });
 })();
 </script>

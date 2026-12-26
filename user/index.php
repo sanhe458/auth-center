@@ -134,7 +134,6 @@ contentOpen('总览', '欢迎回来，' . htmlspecialchars($user['nickname']) . 
           <?= $cCheckedIn ? '已签到' : '立即签到' ?>
         </mdui-button>
       </div>
-      <div id="ckMsg" style="margin-top:8px; font-size:12px; opacity:.7;"></div>
     </mdui-card>
     <?php endif; ?>
 
@@ -167,7 +166,6 @@ pageFoot();
 <?php if ($checkinOn): ?>
 <script>
 const btn = document.getElementById('btnCheckin');
-const msg = document.getElementById('ckMsg');
 const ptsCard = document.getElementById('stat-points');
 
 btn?.addEventListener('click', async () => {
@@ -187,12 +185,10 @@ btn?.addEventListener('click', async () => {
       document.getElementById('ckNextAward').textContent = d.next_award;
       btn.innerHTML = '已签到';
       btn.disabled = true;
-      msg.innerHTML = '今日已签到，明天继续！';
     } else {
       t.fail('签到失败', d.error || d.message || '未知错误');
       btn.disabled = false;
       btn.innerHTML = '立即签到';
-      msg.innerHTML = d.error || d.message || '';
     }
   } catch (e) {
     t.fail('网络错误', e.message);

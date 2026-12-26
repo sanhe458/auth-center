@@ -90,7 +90,6 @@ contentOpen('我的积分', '积分明细与变动记录');
           <?= $checkedIn ? '明天再来' : '立即签到' ?>
         </mdui-button>
       </div>
-      <div id="ckMsg" style="margin-top:12px; font-size:13px; opacity:.7;"></div>
     </mdui-card>
     <?php endif; ?>
 
@@ -125,7 +124,6 @@ pageFoot();
 <?php if ($checkinOn): ?>
 <script>
 const btn = document.getElementById('btnCheckin');
-const msg = document.getElementById('ckMsg');
 const ptsEl = document.querySelector('.shell .content .stat-card .num'); // 总览页用
 
 btn?.addEventListener('click', async () => {
@@ -146,14 +144,12 @@ btn?.addEventListener('click', async () => {
       document.getElementById('ckNextAward').textContent = d.next_award;
       btn.innerHTML = '明天再来';
       btn.disabled = true;
-      msg.innerHTML = '今日已签到，明天继续！';
       // 刷新流水（重载页面更简单）
       setTimeout(() => location.reload(), 1500);
     } else {
       t.fail('签到失败', d.error || d.message || '未知错误');
       btn.disabled = false;
       btn.innerHTML = '立即签到';
-      msg.innerHTML = d.error || d.message || '';
     }
   } catch (e) {
     t.fail('网络错误', e.message);
