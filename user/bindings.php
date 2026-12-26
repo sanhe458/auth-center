@@ -18,7 +18,7 @@ if (($_POST['action'] ?? '') === 'unbind-github') {
 }
 
 // 解绑彩虹渠道（qq/wx 等）
-$unbindMap = ['unbind-qq' => 'qq', 'unbind-wx' => 'wx', 'unbind-gitee' => 'gitee'];
+$unbindMap = ['unbind-qq' => 'qq', 'unbind-wx' => 'wx', 'unbind-gitee' => 'gitee', 'unbind-microsoft' => 'microsoft'];
 $act = $_POST['action'] ?? '';
 if (isset($unbindMap[$act])) {
     db()->prepare('DELETE FROM social_bindings WHERE user_id = ? AND provider = ?')
@@ -44,9 +44,10 @@ echo '<div class="shell">';
 pageSidebar('bindings');
 contentOpen('绑定渠道', '关联第三方账号，用它们快速登录');
 ?>
-    <?php if ($msg === 'bound'): ?><mdui-alert severity="success" icon="check_circle--outlined" style="margin-bottom:14px;">✅ 已成功绑定 GitHub 账号</mdui-alert><?php endif; ?>
-    <?php if ($msg === 'unbound'): ?><mdui-alert severity="success" icon="check_circle--outlined" style="margin-bottom:14px;">已解绑 GitHub</mdui-alert><?php endif; ?>
+    <?php if ($msg === 'bound'): ?><mdui-alert severity="success" icon="check_circle--outlined" style="margin-bottom:14px;">✅ 已成功绑定第三方账号</mdui-alert><?php endif; ?>
+    <?php if ($msg === 'unbound'): ?><mdui-alert severity="success" icon="check_circle--outlined" style="margin-bottom:14px;">已解绑</mdui-alert><?php endif; ?>
     <?php if ($ghErr === 'gh_used'): ?><mdui-alert severity="error" icon="error--outlined" style="margin-bottom:14px;">该 GitHub 账号已被其他用户绑定</mdui-alert><?php endif; ?>
+    <?php if ($ghErr === 'social_used'): ?><mdui-alert severity="error" icon="error--outlined" style="margin-bottom:14px;">该第三方账号已被其他用户绑定</mdui-alert><?php endif; ?>
 
     <div class="sec-title" style="margin:0 0 12px;">第三方登录</div>
     <mdui-card variant="elevated" style="border-radius:16px;">
@@ -120,6 +121,23 @@ contentOpen('绑定渠道', '关联第三方账号，用它们快速登录');
           </form>
           <?php else: ?>
           <mdui-button slot="end-icon" variant="text" color="tertiary" icon="link--outlined" onclick="location.href='/api/oauth/gitee'" style="font-size:12px;">绑定</mdui-button>
+          <?php endif; ?>
+        </mdui-list-item>
+
+        <!-- Microsoft -->
+        <mdui-list-item nonclickable>
+          <mdui-avatar slot="icon" style="--mdui-avatar-size:38px; border-radius:12px; background:#f3f3f3;"><img src="/icons/microsoft.svg" style="width:20px;height:20px;object-fit:contain;" alt=""></mdui-avatar>
+          Microsoft
+          <span slot="description" style="font-size:12px;">
+            <?php if (isset($socials['microsoft'])): ?>已绑定 · <?= htmlspecialchars($socials['microsoft']['nickname']) ?><?php else: ?>未绑定<?php endif; ?>
+          </span>
+          <?php if (isset($socials['microsoft'])): ?>
+          <form slot="end-icon" method="POST" onsubmit="return confirm('确定解绑 Microsoft 吗？');">
+            <input type="hidden" name="action" value="unbind-microsoft">
+            <mdui-button variant="text" color="error" type="submit" style="font-size:12px;">解绑</mdui-button>
+          </form>
+          <?php else: ?>
+          <mdui-button slot="end-icon" variant="text" color="tertiary" icon="link--outlined" onclick="location.href='/api/oauth/microsoft'" style="font-size:12px;">绑定</mdui-button>
           <?php endif; ?>
         </mdui-list-item>
       </mdui-list>

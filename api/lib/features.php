@@ -18,7 +18,7 @@ function featureDefs(): array
     return [
         'third_party_login' => [
             'label'    => '第三方登录与绑定',
-            'desc'     => '登录页的 GitHub / QQ / 微信 / Gitee 入口、绑定渠道页及相关 OAuth 接口。',
+            'desc'     => '登录页的 GitHub / Microsoft / QQ / 微信 / Gitee 入口、绑定渠道页及相关 OAuth 接口。',
             'icon'     => 'link--outlined',
             'requires' => [],
         ],
@@ -165,7 +165,7 @@ function featureApiGuard(string $controller, string $action): void
 
     switch ($controller) {
         case 'oauth':
-            if (in_array($action, ['github', 'gitee', 'rainbow'], true) && !featureEnabled('third_party_login')) {
+            if (in_array($action, ['github', 'gitee', 'rainbow', 'microsoft'], true) && !featureEnabled('third_party_login')) {
                 fail(40000, '未知 OAuth 操作', 404);
             }
             return;

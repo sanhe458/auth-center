@@ -20,6 +20,7 @@ require_once __DIR__ . '/controllers/resource.php';
 require_once __DIR__ . '/controllers/github.php';
 require_once __DIR__ . '/controllers/rainbow.php';
 require_once __DIR__ . '/controllers/gitee.php';
+require_once __DIR__ . '/controllers/microsoft.php';
 require_once __DIR__ . '/controllers/notify.php';
 require_once __DIR__ . '/controllers/moderation.php';
 require_once __DIR__ . '/controllers/pay.php';
@@ -77,6 +78,9 @@ try {
         // OAuth 流程
         case 'oauth':
             switch ($action) {
+                case 'microsoft':
+                    if (($seg[2] ?? '') === 'callback') { microsoftCallback(); } else { microsoftLogin(); }
+                    break;
                 case 'gitee':
                     if (($seg[2] ?? '') === 'callback') { giteeCallback(); } else { giteeLogin(); }
                     break;
