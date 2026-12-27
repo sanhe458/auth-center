@@ -11,7 +11,7 @@
   },
   "keywords": [],
   "author": "",
-  "license": "SEE LICENSE IN LICENSE",
+  "license": "MIT",
   "type": "commonjs",
   "dependencies": {
     "puppeteer-core": "^25.7.0"
