@@ -60,7 +60,7 @@ contentOpen('我的图床', '上传图片 · 可选过期时间');
   <mdui-list>
     <?php foreach ($images as $im): ?>
     <mdui-list-item nonclickable>
-      <mdui-avatar slot="icon" style="--mdui-avatar-size:44px;border-radius:8px;"><img src="<?= htmlspecialchars($im['url']) ?>" style="width:100%;height:100%;object-fit:cover;border-radius:8px;"></mdui-avatar>
+      <mdui-avatar slot="icon" style="--mdui-avatar-size:44px;border-radius:8px;"><img src="<?= htmlspecialchars($im['url']) ?>" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover;border-radius:8px;"></mdui-avatar>
       <div style="min-width:0;">
         <div style="font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><?= htmlspecialchars($im['name'] ?: 'image') ?></div>
         <div style="font-size:12px;opacity:.6;">

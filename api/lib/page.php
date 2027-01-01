@@ -130,16 +130,18 @@ function pageHead(string $title, string $extraCss = ''): void
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, shrink-to-fit=no"/>
 <meta name="renderer" content="webkit"/>
-<link rel="stylesheet" href="/lib/mdui.css">
-<link rel="stylesheet" href="/lib/material-icons.css">
-<link rel="stylesheet" href="/css/common.css?v=1787119506">';
+<meta name="description" content="Auth Center 统一身份认证：一个账号通行所有应用，支持 OAuth 2.0 与 OpenID Connect。">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="/lib/mdui.css?v=' . (filemtime(__DIR__ . '/../../lib/mdui.css') ?: 1) . '">
+<link rel="stylesheet" href="/lib/material-icons.css?v=' . (filemtime(__DIR__ . '/../../lib/material-icons.css') ?: 1) . '">
+<link rel="stylesheet" href="/css/common.css?v=' . (filemtime(__DIR__ . '/../../css/common.css') ?: 1) . '">';
     if ($extraCss) echo $extraCss;
     echo '<title>' . htmlspecialchars($title) . ' · Auth Center</title>
 <meta name="csrf-token" content="' . htmlspecialchars($csrf, ENT_QUOTES) . '">
 <link rel="stylesheet" href="/lib/toast.css?v=' . (filemtime(__DIR__ . '/../../lib/toast.css') ?: 1) . '">
 <script src="/lib/theme.js?v=' . (filemtime(__DIR__ . '/../../lib/theme.js') ?: 1) . '"></script>
 <script src="/lib/toast.js?v=' . (filemtime(__DIR__ . '/../../lib/toast.js') ?: 1) . '"></script>
-<script src="/lib/csrf.js"></script>
+<script src="/lib/csrf.js?v=' . (filemtime(__DIR__ . '/../../lib/csrf.js') ?: 1) . '"></script>
 </head>
 <body>';
 }

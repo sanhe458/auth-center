@@ -143,7 +143,7 @@ pageHead('登录', '<link rel="stylesheet" href="/lib/captcha.css?v=' . (filemti
               <mdui-text-field name="password" label="密码" placeholder="请输入密码" icon="lock--outlined" type="password" toggle-password clearable full-width></mdui-text-field>
             </div>
             <div style="text-align:right; margin: 4px 0 16px;">
-              <mdui-button variant="text" style="font-size:13px;">忘记密码？</mdui-button>
+              <mdui-button variant="text" style="font-size:13px;" type="button" onclick="toast.info('忘记密码', '请联系管理员重置密码')">忘记密码？</mdui-button>
             </div>
             <div id="captchaSlider" style="margin:2px 0 14px;"></div>
             <mdui-button variant="filled" icon="login" full-width type="submit">登 录</mdui-button>
