@@ -69,7 +69,7 @@ npm run docs:build
 
 ## 部署要点
 
-- **PHP 8.3**：需要 `fileinfo`、`redis`、`opcache` 扩展；建议在 `php.ini` 开启 OPcache（`opcache.memory_consumption=128`、`max_accelerated_files=10000`），并加固会话 Cookie（`session.cookie_httponly=1`、`session.cookie_secure=1`、`session.cookie_samesite=Lax`、`session.use_strict_mode=1`）。
+- **PHP 8.3**：需要 `fileinfo`、`redis`、`opcache` 扩展；建议在 `php.ini` 开启 OPcache（`opcache.memory_consumption=128`、`max_accelerated_files=10000`），并加固会话 Cookie（`session.cookie_httponly=1`、`session.cookie_secure=1`、`session.cookie_samesite=Lax`、`session.use_strict_mode=1`）。会话存储使用 Redis（`session.save_handler=redis`、前缀 `ac_sess:`）并启用 Redis 会话锁，替代 PHP 文件会话与文件锁，配置见 `deploy/php-session-redis.ini`。
 - **数据库**：MySQL 8，按 `api/migrations/*.sql` 建表；数据库与 Redis 连接在 `api/config.php`（不入库）。
 - **Nginx**：站点根目录指向项目根，重写规则见 `deploy/nginx-rewrite.conf`（API 入口、OIDC 端点、内部目录屏蔽、文档站无 `.html` 访问与哈希资源长期缓存）。
 - **定时任务**：每小时执行 `php api/scripts/settle_d1.php` 做应用余额 D+1 结算。
