@@ -5,7 +5,7 @@
  * 部署：把本文件放到你的服务器，访问 login.php 即跳转 Auth Center 授权页
  * 配置：先编辑本文件底部的 $config
  */
-require_once __DIR__ . '/auth-center-sdk.php';
+require_once is_file(__DIR__ . '/auth-center-sdk.php') ? __DIR__ . '/auth-center-sdk.php' : __DIR__ . '/../auth-center-sdk.php';
 
 // ====== 配置（改成你的） ======
 $config = [

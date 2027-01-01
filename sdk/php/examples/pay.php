@@ -11,7 +11,7 @@
  *   3. 用户用 Auth Center 余额付款
  *   4. 平台异步回调你的 notify_url（见 pay_notify.php）
  */
-require_once __DIR__ . '/auth-center-sdk.php';
+require_once is_file(__DIR__ . '/auth-center-sdk.php') ? __DIR__ . '/auth-center-sdk.php' : __DIR__ . '/../auth-center-sdk.php';
 
 // ====== 配置（改成你的商户信息） ======
 $EPAY_BASE   = 'https://<AUTH_SERVER>';      // Auth Center 站点

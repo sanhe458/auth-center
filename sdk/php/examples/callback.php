@@ -5,7 +5,7 @@
  * 这是用户在 Auth Center 同意授权后被跳转回来的页面。
  * 流程：校验 state → 用 code 换令牌 → 拿用户信息 → 创建你的登录会话
  */
-require_once __DIR__ . '/auth-center-sdk.php';
+require_once is_file(__DIR__ . '/auth-center-sdk.php') ? __DIR__ . '/auth-center-sdk.php' : __DIR__ . '/../auth-center-sdk.php';
 
 // ====== 配置（改成你的，和 login.php 保持一致） ======
 $config = [

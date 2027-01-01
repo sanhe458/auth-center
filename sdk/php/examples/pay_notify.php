@@ -10,7 +10,7 @@
  *   - 同样的通知可能重复发送，务必做幂等（按 out_trade_no 判断是否已处理）
  *   - trade_status=TRADE_SUCCESS 才表示支付成功
  */
-require_once __DIR__ . '/auth-center-sdk.php';
+require_once is_file(__DIR__ . '/auth-center-sdk.php') ? __DIR__ . '/auth-center-sdk.php' : __DIR__ . '/../auth-center-sdk.php';
 
 // ====== 配置（改成你的商户信息，与 pay.php 一致） ======
 $KEY = '你的MD5密钥';
